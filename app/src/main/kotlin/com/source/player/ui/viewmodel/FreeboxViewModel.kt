@@ -154,6 +154,8 @@ constructor(
     val picker: StateFlow<FolderPickerState?> = _picker.asStateFlow()
     private var pickerUrl: String? = null
     private var pickerJob: Job? = null
+    /** A folder was created from the picker: the browser's listings are stale. */
+    private var pickerCreatedFolder = false
 
     private var loadJob: Job? = null
     private var suggestionsJob: Job? = null
@@ -339,9 +341,63 @@ constructor(
     }
 
     fun dismissPicker() {
+        closePicker()
+        if (pickerCreatedFolder) {
+            pickerCreatedFolder = false
+            show(_currentFolder.value, useCache = false)
+        }
+    }
+
+    private fun closePicker() {
         pickerJob?.cancel()
         _picker.value = null
         pickerUrl = null
+    }
+
+    /** Folders tab: creates [name] in the folder shown. */
+    fun createFolder(name: String) {
+        val musicRoot = root ?: return
+        val parent = _currentFolder.value ?: return
+        if (mode != FreeboxBrowseMode.MUSIC_FOLDER || _busy.value) return
+        _busy.value = true
+        viewModelScope.launch {
+            try {
+                fileOps.createFolder(parent.url, name, musicRoot)
+                _messages.send("Folder “${name.trim()}” created")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _messages.send(operationMessage(e))
+            } finally {
+                _busy.value = false
+                cache.clear()
+                show(_currentFolder.value, useCache = false)
+            }
+        }
+    }
+
+    /** Move picker: creates [name] in the folder shown, then opens it, ready for "Move here". */
+    fun pickerCreateFolder(name: String) {
+        val musicRoot = root ?: return
+        val parent = pickerUrl ?: return
+        val state = _picker.value ?: return
+        if (state.loading) return
+        _picker.value = state.copy(loading = true, notice = null)
+        viewModelScope.launch {
+            try {
+                val created = fileOps.createFolder(parent, name, musicRoot)
+                cache.clear()
+                pickerCreatedFolder = true
+                if (pickerUrl == parent) loadPicker(created)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (pickerUrl == parent) {
+                    loadPicker(parent)
+                    _picker.value = _picker.value?.copy(notice = operationMessage(e))
+                }
+            }
+        }
     }
 
     fun confirmMove() {
@@ -349,7 +405,8 @@ constructor(
         val dest = pickerUrl ?: return
         val entries = selectedEntries()
         if (entries.isEmpty() || _busy.value) return
-        dismissPicker()
+        closePicker()
+        pickerCreatedFolder = false // the move refreshes the browser anyway
         val destName = FreeboxPaths.name(dest).ifEmpty { musicRoot.name }
         runFileOperation(
                 success = { if (entries.size == 1) "Moved to $destName" else "${entries.size} items moved to $destName" },

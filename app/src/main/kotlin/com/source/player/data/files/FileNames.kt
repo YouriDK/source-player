@@ -48,6 +48,25 @@ object FileNames {
         }
     }
 
+    /**
+     * Why [name] (already trimmed) can't be given to a new folder, or null when it can.
+     * Stricter than Linux alone: Freebox disks are often exFAT/NTFS and get read from
+     * Windows and macOS. A leading dot is refused because dot folders are hidden from
+     * the Folders browser: the new folder would vanish as soon as it is created.
+     */
+    fun folderNameProblem(name: String): String? =
+        when {
+            name.isBlank() -> "Enter a name"
+            name.any { it in FORBIDDEN_CHARS || it.code < 0x20 } -> "A name can't contain \\ / : * ? \" < > |"
+            name.startsWith('.') -> "A name can't start with a dot"
+            name.endsWith('.') -> "A name can't end with a dot"
+            name.toByteArray().size > MAX_NAME_BYTES -> "This name is too long"
+            else -> null
+        }
+
+    private const val FORBIDDEN_CHARS = "\\/:*?\"<>|"
+    private const val MAX_NAME_BYTES = 255
+
     /** True when [a] and [b] name the same entry on a case-insensitive disk. */
     fun sameName(a: String, b: String): Boolean = a.equals(b, ignoreCase = true)
 }

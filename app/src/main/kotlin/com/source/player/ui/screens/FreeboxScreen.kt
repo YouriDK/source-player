@@ -40,6 +40,7 @@ import com.source.player.ui.components.ConfirmTrashDialog
 import com.source.player.ui.components.FolderPickerSheet
 import com.source.player.ui.components.SelectionActionBar
 import com.source.player.ui.components.Hairline
+import com.source.player.ui.components.NewFolderDialog
 import com.source.player.ui.components.SectionKicker
 import com.source.player.ui.components.openMusicFolderPicker
 import com.source.player.ui.components.openSettingsTab
@@ -80,6 +81,7 @@ fun FreeboxScreen(
     val selecting = !picking && selection.isNotEmpty()
     var sheetTrack by remember { mutableStateOf<RemoteEntry?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var namingFolder by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
@@ -135,6 +137,12 @@ fun FreeboxScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                }
+                // New folder: only where the listing is known, so a clash shows while typing.
+                if (!picking && isPaired == true && entries is FreeboxUiState.Content) {
+                    IconButton(onClick = { namingFolder = true }, enabled = !busy) {
+                        Icon(HugeIcons.Add, "New folder", tint = colors.textDim)
                     }
                 }
                 if (isPaired == true) {
@@ -269,6 +277,18 @@ fun FreeboxScreen(
         )
     }
 
+    if (namingFolder) {
+        val content = entries as? FreeboxUiState.Content
+        NewFolderDialog(
+                existing = content?.let { c -> (c.folders + c.tracks).map { it.name } }.orEmpty(),
+                onCreate = {
+                    namingFolder = false
+                    vm.createFolder(it)
+                },
+                onDismiss = { namingFolder = false },
+        )
+    }
+
     picker?.let { state ->
         FolderPickerSheet(
                 state = state,
@@ -277,6 +297,7 @@ fun FreeboxScreen(
                 onCrumb = { vm.pickerCrumb(it) },
                 onChoose = { vm.confirmMove() },
                 onDismiss = { vm.dismissPicker() },
+                onNewFolder = { vm.pickerCreateFolder(it) },
         )
     }
 

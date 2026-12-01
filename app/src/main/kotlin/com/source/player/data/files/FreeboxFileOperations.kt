@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 class FileOperationException(message: String) : Exception(message)
 
 /**
- * Move and delete for the Folders tab in Stream mode (Freebox music folder).
+ * Move, delete and new folder for the Folders tab in Stream mode (Freebox music folder).
  *
  * - Delete never removes anything: entries are moved into [TRASH_DIR_NAME] at the root
  *   of the music folder (created on first use), with a " (n)" suffix when the trash
@@ -125,6 +125,26 @@ constructor(
                     relocations.mapValues { SongRelocation(it.value.id, it.value.path) }
                 }
                 LibraryFileChanges(moved = moved.orEmpty(), movedUrls = movedUrls)
+            }
+
+    /**
+     * Creates the folder [name] in [parentUrl] (inside [musicRoot], never in the trash);
+     * returns its url. Nothing is indexed: an empty folder holds no song.
+     */
+    suspend fun createFolder(parentUrl: String, name: String, musicRoot: FreeboxFolder): String =
+            withContext(Dispatchers.IO) {
+                val clean = name.trim()
+                FileNames.folderNameProblem(clean)?.let { throw FileOperationException(it) }
+                if (!FreeboxPaths.isSameOrUnder(parentUrl, musicRoot.url)) {
+                    throw FileOperationException("Folders can only be created inside your music folder")
+                }
+                if (FreeboxPaths.isSameOrUnder(parentUrl, trashUrl(musicRoot.url))) {
+                    throw FileOperationException("Folders can't be created in the trash")
+                }
+                if (client.listAll(parentUrl).any { FileNames.sameName(it.name, clean) }) {
+                    throw FileOperationException("“$clean” already exists in this folder")
+                }
+                client.mkdir(parentUrl, clean)
             }
 
     // ── Helpers ───────────────────────────────────────────────────────────

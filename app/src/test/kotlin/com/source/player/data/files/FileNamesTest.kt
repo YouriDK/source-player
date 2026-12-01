@@ -1,6 +1,8 @@
 package com.source.player.data.files
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,5 +61,32 @@ class FileNamesTest {
         )
         assertEquals(2, names.map { it.lowercase() }.toSet().size)
         assertTrue(names.none { it.equals("Album", ignoreCase = true) })
+    }
+
+    @Test fun plainFolderNameIsAccepted() {
+        assertNull(FileNames.folderNameProblem("Nouveautés 2026"))
+        assertNull(FileNames.folderNameProblem("Vol. 2 (live)"))
+    }
+
+    @Test fun blankFolderNameIsRefused() = assertNotNull(FileNames.folderNameProblem("  "))
+
+    @Test fun folderNameWithSeparatorIsRefused() {
+        assertNotNull(FileNames.folderNameProblem("a/b"))
+        assertNotNull(FileNames.folderNameProblem("a\\b"))
+        assertNotNull(FileNames.folderNameProblem("what?"))
+        assertNotNull(FileNames.folderNameProblem("tab\there"))
+    }
+
+    @Test fun dotFolderNamesAreRefused() {
+        assertNotNull(FileNames.folderNameProblem(".corbeille"))
+        assertNotNull(FileNames.folderNameProblem(".."))
+        assertNotNull(FileNames.folderNameProblem("etc."))
+    }
+
+    @Test fun overlongFolderNameIsRefused() {
+        assertNull(FileNames.folderNameProblem("a".repeat(255)))
+        assertNotNull(FileNames.folderNameProblem("a".repeat(256)))
+        // 255 bytes, not characters: "é" takes two.
+        assertNotNull(FileNames.folderNameProblem("é".repeat(128)))
     }
 }

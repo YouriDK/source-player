@@ -26,7 +26,20 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.source.player.data.files.FileNames
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +50,8 @@ import com.source.player.ui.theme.sourceText
 
 /*
  * Shared pieces of the Folders tab's multi-selection (Local and Stream): the action bar
- * that replaces the header, the destination folder picker, the delete confirmation.
+ * that replaces the header, the destination folder picker, the delete confirmation,
+ * the name of a new folder.
  */
 
 /** Header shown while items are selected: count, Move, Delete, Cancel. */
@@ -115,6 +129,8 @@ data class FolderPickerState(
         val canChoose: Boolean = false,
         /** Why "Move here" is disabled, if it is. */
         val hint: String? = null,
+        /** Failure of the last "New folder", shown until the picker moves on. */
+        val notice: String? = null,
 )
 
 /** Destination picker for Move: browse folders, then "Move here". */
@@ -127,20 +143,44 @@ fun FolderPickerSheet(
         onCrumb: (Int) -> Unit,
         onChoose: () -> Unit,
         onDismiss: () -> Unit,
+        /** Creates a folder in the one shown; null = the picker doesn't offer it. */
+        onNewFolder: ((String) -> Unit)? = null,
 ) {
         val colors = MaterialTheme.sourceColors
         val text = MaterialTheme.sourceText
+        var namingFolder by remember { mutableStateOf(false) }
+        if (namingFolder && onNewFolder != null) {
+                NewFolderDialog(
+                        existing = state.folders.map { it.name },
+                        onCreate = {
+                                namingFolder = false
+                                onNewFolder(it)
+                        },
+                        onDismiss = { namingFolder = false },
+                )
+        }
         ModalBottomSheet(
                 onDismissRequest = onDismiss,
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
-                        Text(
-                                if (count == 1) "Move 1 item to…" else "Move $count items to…",
-                                style = text.editorialHeadline32,
-                                color = colors.text,
-                                modifier = Modifier.padding(horizontal = 24.dp),
-                        )
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                                Text(
+                                        if (count == 1) "Move 1 item to…" else "Move $count items to…",
+                                        style = text.editorialHeadline32,
+                                        color = colors.text,
+                                        modifier = Modifier.weight(1f),
+                                )
+                                if (onNewFolder != null) {
+                                        TextButton(
+                                                onClick = { namingFolder = true },
+                                                enabled = !state.loading && state.error == null,
+                                        ) { Text("New folder", style = text.pillLabel12) }
+                                }
+                        }
                         Row(
                                 modifier =
                                         Modifier.fillMaxWidth()
@@ -201,6 +241,16 @@ fun FolderPickerSheet(
                                                 }
                                 }
                         }
+                        if (state.notice != null) {
+                                Text(
+                                        state.notice,
+                                        style = text.metaSmall115,
+                                        color = colors.accent,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                                )
+                        }
                         if (state.hint != null && !state.canChoose) {
                                 Text(
                                         state.hint,
@@ -219,4 +269,49 @@ fun FolderPickerSheet(
                         ) { Text("Move here", style = text.pillLabel12) }
                 }
         }
+}
+
+/**
+ * Name of a folder to create. [existing] are the names already visible in the parent:
+ * a clash is reported while typing (the operation checks again against the real listing).
+ */
+@Composable
+fun NewFolderDialog(existing: Collection<String>, onCreate: (String) -> Unit, onDismiss: () -> Unit) {
+        val text = MaterialTheme.sourceText
+        var name by remember { mutableStateOf("") }
+        val clean = name.trim()
+        val problem =
+                when {
+                        clean.isEmpty() -> null
+                        existing.any { FileNames.sameName(it, clean) } -> "“$clean” already exists here"
+                        else -> FileNames.folderNameProblem(clean)
+                }
+        val valid = clean.isNotEmpty() && problem == null
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text("New folder", style = text.editorialHeadline32) },
+                text = {
+                        OutlinedTextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                label = { Text("Name") },
+                                singleLine = true,
+                                isError = problem != null,
+                                supportingText = problem?.let { { Text(it) } },
+                                keyboardOptions =
+                                        KeyboardOptions(
+                                                capitalization = KeyboardCapitalization.Sentences,
+                                                imeAction = ImeAction.Done,
+                                        ),
+                                keyboardActions = KeyboardActions(onDone = { if (valid) onCreate(clean) }),
+                                modifier = Modifier.focusRequester(focus),
+                        )
+                },
+                confirmButton = {
+                        TextButton(onClick = { onCreate(clean) }, enabled = valid) { Text("Create") }
+                },
+                dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        )
 }
