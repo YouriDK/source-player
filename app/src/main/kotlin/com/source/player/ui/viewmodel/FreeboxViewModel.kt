@@ -325,6 +325,19 @@ constructor(
         ) { fileOps.trash(entries, musicRoot) }
     }
 
+    /** The entry Rename applies to: offered only when exactly one item is selected. */
+    fun renameTarget(): RemoteEntry? = selectedEntries().singleOrNull()
+
+    /** Renames the single selected file or folder to [newName] (extension included). */
+    fun renameSelected(newName: String) {
+        val musicRoot = root ?: return
+        val entry = renameTarget() ?: return
+        if (_busy.value) return
+        runFileOperation(success = { "Renamed to “${newName.trim()}”" }) {
+            fileOps.rename(entry, newName, musicRoot)
+        }
+    }
+
     fun openMovePicker() {
         val musicRoot = root ?: return
         if (_selection.value.isEmpty() || _busy.value) return

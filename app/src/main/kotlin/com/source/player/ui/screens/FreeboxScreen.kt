@@ -41,6 +41,7 @@ import com.source.player.ui.components.FolderPickerSheet
 import com.source.player.ui.components.SelectionActionBar
 import com.source.player.ui.components.Hairline
 import com.source.player.ui.components.NewFolderDialog
+import com.source.player.ui.components.RenameDialog
 import com.source.player.ui.components.SectionKicker
 import com.source.player.ui.components.openMusicFolderPicker
 import com.source.player.ui.components.openSettingsTab
@@ -82,6 +83,7 @@ fun FreeboxScreen(
     var sheetTrack by remember { mutableStateOf<RemoteEntry?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var namingFolder by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<RemoteEntry?>(null) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
@@ -105,6 +107,7 @@ fun FreeboxScreen(
                         onMove = { vm.openMovePicker() },
                         onDelete = { confirmDelete = true },
                         onCancel = { vm.clearSelection() },
+                        onRename = { renaming = vm.renameTarget() },
                 )
             } else Row(
                     modifier =
@@ -286,6 +289,20 @@ fun FreeboxScreen(
                     vm.createFolder(it)
                 },
                 onDismiss = { namingFolder = false },
+        )
+    }
+
+    renaming?.let { entry ->
+        val content = entries as? FreeboxUiState.Content
+        RenameDialog(
+                currentName = entry.name,
+                isDirectory = entry.isDirectory,
+                existing = content?.let { c -> (c.folders + c.tracks).map { it.name } }.orEmpty(),
+                onRename = {
+                    renaming = null
+                    vm.renameSelected(it)
+                },
+                onDismiss = { renaming = null },
         )
     }
 

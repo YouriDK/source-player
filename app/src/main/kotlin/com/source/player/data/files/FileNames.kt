@@ -12,16 +12,23 @@ object FileNames {
     fun uniqueName(name: String, taken: Set<String>, isDirectory: Boolean): String {
         val lowerTaken = taken.mapTo(HashSet()) { it.lowercase() }
         if (name.lowercase() !in lowerTaken) return name
-        val dot = name.lastIndexOf('.')
-        val splitExt = !isDirectory && dot > 0 && dot < name.length - 1
-        val stem = if (splitExt) name.substring(0, dot) else name
-        val ext = if (splitExt) name.substring(dot) else ""
+        val (stem, ext) = splitExtension(name, isDirectory)
         var n = 1
         while (true) {
             val candidate = "$stem ($n)$ext"
             if (candidate.lowercase() !in lowerTaken) return candidate
             n++
         }
+    }
+
+    /**
+     * [name] as (stem, extension with its dot): "song.flac" → ("song", ".flac"). A folder
+     * has no extension, and neither a leading nor a trailing dot starts one.
+     */
+    fun splitExtension(name: String, isDirectory: Boolean): Pair<String, String> {
+        val dot = name.lastIndexOf('.')
+        val splitExt = !isDirectory && dot > 0 && dot < name.length - 1
+        return if (splitExt) name.substring(0, dot) to name.substring(dot) else name to ""
     }
 
     /**
@@ -49,10 +56,11 @@ object FileNames {
     }
 
     /**
-     * Why [name] (already trimmed) can't be given to a new folder, or null when it can.
+     * Why [name] (already trimmed) can't be given to a new folder or to a renamed file or
+     * folder, or null when it can.
      * Stricter than Linux alone: Freebox disks are often exFAT/NTFS and get read from
-     * Windows and macOS. A leading dot is refused because dot folders are hidden from
-     * the Folders browser: the new folder would vanish as soon as it is created.
+     * Windows and macOS. A leading dot is refused because dot entries are hidden from
+     * the Folders browser: the entry would vanish as soon as it is named.
      */
     fun folderNameProblem(name: String): String? =
         when {

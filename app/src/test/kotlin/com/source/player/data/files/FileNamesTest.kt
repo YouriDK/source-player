@@ -89,4 +89,16 @@ class FileNamesTest {
         // 255 bytes, not characters: "é" takes two.
         assertNotNull(FileNames.folderNameProblem("é".repeat(128)))
     }
+
+    @Test fun extensionIsSplitFromAFileName() {
+        assertEquals("song" to ".flac", FileNames.splitExtension("song.flac", isDirectory = false))
+        assertEquals("01. Intro" to ".mp3", FileNames.splitExtension("01. Intro.mp3", isDirectory = false))
+    }
+
+    @Test fun foldersAndDotEdgesHaveNoExtension() {
+        assertEquals("Vol. 2" to "", FileNames.splitExtension("Vol. 2", isDirectory = true))
+        assertEquals(".hidden" to "", FileNames.splitExtension(".hidden", isDirectory = false))
+        assertEquals("noext" to "", FileNames.splitExtension("noext", isDirectory = false))
+        assertEquals("trailing." to "", FileNames.splitExtension("trailing.", isDirectory = false))
+    }
 }

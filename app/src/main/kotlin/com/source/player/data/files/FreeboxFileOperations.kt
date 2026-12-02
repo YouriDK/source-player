@@ -4,6 +4,7 @@ import android.util.Log
 import com.source.player.data.db.dao.PlaylistDao
 import com.source.player.data.db.dao.SongDao
 import com.source.player.data.db.entity.SOURCE_FREEBOX
+import com.source.player.data.db.entity.SongEntity
 import com.source.player.data.freebox.FreeboxClient
 import com.source.player.data.freebox.FreeboxFolder
 import com.source.player.data.freebox.FreeboxPaths
@@ -22,7 +23,7 @@ import kotlinx.coroutines.withContext
 class FileOperationException(message: String) : Exception(message)
 
 /**
- * Move, delete and new folder for the Folders tab in Stream mode (Freebox music folder).
+ * Move, rename, delete and new folder for the Folders tab in Stream mode (Freebox music folder).
  *
  * - Delete never removes anything: entries are moved into [TRASH_DIR_NAME] at the root
  *   of the music folder (created on first use), with a " (n)" suffix when the trash
@@ -111,20 +112,30 @@ constructor(
 
                 client.move(entries.map { it.url }, destUrl)
 
-                val movedUrls = entries.associate { it.url to FreeboxPaths.child(destUrl, it.name) }
-                val moved = withIndexUpdate {
-                    val all = songDao.getAllBySource(SOURCE_FREEBOX)
-                    val relocations = LinkedHashMap<Long, com.source.player.data.db.entity.SongEntity>()
-                    for ((from, to) in movedUrls) {
-                        for (song in LibraryFileEdits.freeboxSongsUnder(all, from)) {
-                            relocations[song.id] = LibraryFileEdits.relocateFreeboxSong(song, from, to)
-                        }
-                    }
-                    playlistDao.remapSongs(relocations.mapValues { it.value.id })
-                    scanner.applyFileChanges(relocations.keys.toList(), relocations.values.toList())
-                    relocations.mapValues { SongRelocation(it.value.id, it.value.path) }
+                relocated(entries.associate { it.url to FreeboxPaths.child(destUrl, it.name) })
+            }
+
+    /**
+     * Renames [entry] (a file or a folder inside [musicRoot]) to [newName], in place.
+     * Never overwrites: a name already used next to it is refused. Only the name on the
+     * disk changes — the tags of a song (title, artist…) are left alone.
+     */
+    suspend fun rename(entry: RemoteEntry, newName: String, musicRoot: FreeboxFolder): LibraryFileChanges =
+            withContext(Dispatchers.IO) {
+                val clean = newName.trim()
+                if (clean == entry.name) return@withContext LibraryFileChanges()
+                checkNotScanning()
+                checkInsideMusicFolder(entry.url, musicRoot.url)
+                FileNames.folderNameProblem(clean)?.let { throw FileOperationException(it) }
+
+                val siblings = client.listAll(FreeboxPaths.parentUrl(entry.url))
+                // The entry itself is not a clash: "song.flac" → "Song.flac" is a rename.
+                if (siblings.any { it.url != entry.url && FileNames.sameName(it.name, clean) }) {
+                    throw FileOperationException("“$clean” already exists in this folder")
                 }
-                LibraryFileChanges(moved = moved.orEmpty(), movedUrls = movedUrls)
+
+                val newUrl = client.rename(entry.url, clean)
+                relocated(mapOf(entry.url to newUrl))
             }
 
     /**
@@ -148,6 +159,26 @@ constructor(
             }
 
     // ── Helpers ───────────────────────────────────────────────────────────
+
+    /**
+     * The files already changed place on the box ([movedUrls]: old url → new url, files
+     * or folders): relocates the indexed songs below them and remaps the playlists.
+     */
+    private suspend fun relocated(movedUrls: Map<String, String>): LibraryFileChanges {
+        val moved = withIndexUpdate {
+            val all = songDao.getAllBySource(SOURCE_FREEBOX)
+            val relocations = LinkedHashMap<Long, SongEntity>()
+            for ((from, to) in movedUrls) {
+                for (song in LibraryFileEdits.freeboxSongsUnder(all, from)) {
+                    relocations[song.id] = LibraryFileEdits.relocateFreeboxSong(song, from, to)
+                }
+            }
+            playlistDao.remapSongs(relocations.mapValues { it.value.id })
+            scanner.applyFileChanges(relocations.keys.toList(), relocations.values.toList())
+            relocations.mapValues { SongRelocation(it.value.id, it.value.path) }
+        }
+        return LibraryFileChanges(moved = moved.orEmpty(), movedUrls = movedUrls)
+    }
 
     private fun checkNotScanning() {
         if (sync.isScanning.value) {

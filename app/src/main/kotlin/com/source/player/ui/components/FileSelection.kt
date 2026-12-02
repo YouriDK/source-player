@@ -37,7 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.source.player.data.files.FileNames
 import androidx.compose.ui.Alignment
@@ -51,10 +53,10 @@ import com.source.player.ui.theme.sourceText
 /*
  * Shared pieces of the Folders tab's multi-selection (Local and Stream): the action bar
  * that replaces the header, the destination folder picker, the delete confirmation,
- * the name of a new folder.
+ * the name of a new folder, the new name of a renamed item.
  */
 
-/** Header shown while items are selected: count, Move, Delete, Cancel. */
+/** Header shown while items are selected: count, Rename (one item), Move, Delete, Cancel. */
 @Composable
 fun SelectionActionBar(
         count: Int,
@@ -62,6 +64,8 @@ fun SelectionActionBar(
         onMove: () -> Unit,
         onDelete: () -> Unit,
         onCancel: () -> Unit,
+        /** Renames the single selected item; null = the tab doesn't offer it. */
+        onRename: (() -> Unit)? = null,
 ) {
         val colors = MaterialTheme.sourceColors
         val text = MaterialTheme.sourceText
@@ -82,6 +86,11 @@ fun SelectionActionBar(
                                 maxLines = 1,
                                 modifier = Modifier.weight(1f),
                         )
+                        if (onRename != null && count == 1) {
+                                TextButton(onClick = onRename, enabled = !busy) {
+                                        Text("Rename", style = text.pillLabel12)
+                                }
+                        }
                         TextButton(onClick = onMove, enabled = count > 0 && !busy) {
                                 Text("Move", style = text.pillLabel12)
                         }
@@ -311,6 +320,58 @@ fun NewFolderDialog(existing: Collection<String>, onCreate: (String) -> Unit, on
                 },
                 confirmButton = {
                         TextButton(onClick = { onCreate(clean) }, enabled = valid) { Text("Create") }
+                },
+                dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        )
+}
+
+/**
+ * New name of the file or folder [currentName]. A file keeps its extension: only the part
+ * before it is edited. [existing] are the names visible next to it: a clash is reported
+ * while typing (the operation checks again against the real listing).
+ */
+@Composable
+fun RenameDialog(
+        currentName: String,
+        isDirectory: Boolean,
+        existing: Collection<String>,
+        onRename: (String) -> Unit,
+        onDismiss: () -> Unit,
+) {
+        val text = MaterialTheme.sourceText
+        val (stem, ext) = remember(currentName, isDirectory) { FileNames.splitExtension(currentName, isDirectory) }
+        var field by remember { mutableStateOf(TextFieldValue(stem, TextRange(0, stem.length))) }
+        val cleanStem = field.text.trim()
+        val newName = cleanStem + ext
+        val problem =
+                when {
+                        cleanStem.isEmpty() || newName == currentName -> null
+                        existing.any { it != currentName && FileNames.sameName(it, newName) } ->
+                                "“$newName” already exists here"
+                        else -> FileNames.folderNameProblem(newName)
+                }
+        val valid = cleanStem.isNotEmpty() && newName != currentName && problem == null
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text("Rename", style = text.editorialHeadline32) },
+                text = {
+                        OutlinedTextField(
+                                value = field,
+                                onValueChange = { field = it },
+                                label = { Text("Name") },
+                                suffix = if (ext.isEmpty()) null else ({ Text(ext) }),
+                                singleLine = true,
+                                isError = problem != null,
+                                supportingText = problem?.let { { Text(it) } },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { if (valid) onRename(newName) }),
+                                modifier = Modifier.focusRequester(focus),
+                        )
+                },
+                confirmButton = {
+                        TextButton(onClick = { onRename(newName) }, enabled = valid) { Text("Rename") }
                 },
                 dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
         )
