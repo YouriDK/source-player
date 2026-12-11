@@ -24,7 +24,10 @@ import javax.inject.Singleton
  * A login refused with invalid_token means the server does not know the stored app
  * token (a phone paired with the former Freebox, a revoked app): that is not retried,
  * it is remembered in [PairingStatus] and the failure surfaces as
- * [FreeboxError.NotPaired], which the UI turns into "pair again".
+ * [FreeboxError.NotPaired], which the UI turns into "pair again". Before giving up on it
+ * (and when there is no token at all), the pairing request in progress, if any, is asked
+ * about: the user may have approved it while the app was away, and its token then replaces
+ * the refused one.
  */
 @Singleton
 class FreeboxSessionManager @Inject constructor(
@@ -32,6 +35,7 @@ class FreeboxSessionManager @Inject constructor(
     private val tokenStore: AppTokenStore,
     private val resolver: EndpointResolver,
     private val pairingStatus: PairingStatus,
+    private val tracker: PairingTracker,
 ) {
 
     @Volatile
@@ -109,8 +113,11 @@ class FreeboxSessionManager @Inject constructor(
     private suspend fun login(base: String): FbxResult<String> = loginMutex.withLock { loginLocked(base) }
 
     /** Challenge → HMAC → session. Caller holds [loginMutex]. */
-    private suspend fun loginLocked(base: String): FbxResult<String> {
-        val appToken = withContext(Dispatchers.IO) { tokenStore.appToken }
+    private suspend fun loginLocked(base: String, mayAdopt: Boolean = true): FbxResult<String> {
+        var appToken = withContext(Dispatchers.IO) { tokenStore.appToken }
+        if (appToken == null && mayAdopt && tracker.adoptIfGranted()) {
+            appToken = withContext(Dispatchers.IO) { tokenStore.appToken }
+        }
         if (appToken == null) {
             log("login: no app_token stored — not paired")
             return FbxResult.Err(FreeboxError.NotPaired)
@@ -144,6 +151,7 @@ class FreeboxSessionManager @Inject constructor(
             is FbxResult.Err -> {
                 log("login: session open failed — ${outcome.error}")
                 if (outcome.error.isTokenRejected()) {
+                    if (mayAdopt && tracker.adoptIfGranted()) return loginLocked(base, mayAdopt = false)
                     pairingStatus.markRejected(appToken)
                     FbxResult.Err(FreeboxError.NotPaired)
                 } else {

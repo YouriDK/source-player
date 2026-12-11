@@ -1,5 +1,8 @@
 package com.source.player.data.freebox.auth
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -11,6 +14,11 @@ import javax.inject.Singleton
  */
 @Singleton
 class PairingStatus @Inject constructor() {
+
+    private val _revision = MutableStateFlow(0)
+
+    /** Bumped each time a token is adopted or the pairing is forgotten, so what depends on the token re-reads it. */
+    val revision: StateFlow<Int> = _revision.asStateFlow()
 
     @Volatile
     private var rejectedToken: String? = null
@@ -25,5 +33,6 @@ class PairingStatus @Inject constructor() {
     /** A new token was granted, or the pairing was forgotten. */
     fun clear() {
         rejectedToken = null
+        _revision.value += 1
     }
 }

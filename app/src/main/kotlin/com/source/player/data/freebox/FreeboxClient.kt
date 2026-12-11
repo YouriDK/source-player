@@ -8,11 +8,13 @@ import com.source.player.data.freebox.api.PathCodec
 import com.source.player.data.freebox.auth.AppTokenStore
 import com.source.player.data.freebox.auth.FreeboxPairingManager
 import com.source.player.data.freebox.auth.FreeboxSessionManager
+import com.source.player.data.freebox.auth.PairingStatus
 import com.source.player.data.preferences.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -122,13 +124,16 @@ class FreeboxClient @Inject constructor(
     private val resolver: EndpointResolver,
     private val tokenStore: AppTokenStore,
     private val prefs: AppPreferences,
+    private val pairingStatus: PairingStatus,
 ) {
 
     /** Bumped whenever the app_token changes (encrypted prefs are not observable). */
     private val tokenRevision = MutableStateFlow(0)
 
     val isPaired: Flow<Boolean> =
-        tokenRevision
+        // pairingStatus.revision: a token adopted outside pair() (a request approved while the
+        // app was away, found by the next login) changes it too.
+        combine(tokenRevision, pairingStatus.revision) { _, _ -> }
             .map { withContext(Dispatchers.IO) { readToken() != null } }
             .distinctUntilChanged()
 
@@ -155,6 +160,22 @@ class FreeboxClient @Inject constructor(
                 }
             }
             .flowOn(Dispatchers.IO)
+
+    /** Carries on with the pairing request in progress, if any (back in front, app starting). */
+    fun resumePairing(): Flow<FreeboxPairingManager.PairingEvent> =
+        pairing.resume()
+            .onEach { event ->
+                if (event is FreeboxPairingManager.PairingEvent.Granted) {
+                    sessions.dropSession()
+                    tokenRevision.update { it + 1 }
+                }
+            }
+            .flowOn(Dispatchers.IO)
+
+    suspend fun hasPendingPairing(): Boolean = pairing.hasPending()
+
+    /** The user gives up: the request in progress is forgotten. */
+    suspend fun abandonPairing() = pairing.abandon()
 
     suspend fun unpair() {
         withContext(Dispatchers.IO) { runCatching { tokenStore.clear() } }

@@ -86,6 +86,8 @@ coil-network-ktor           = { group = "io.coil-kt.coil3",                 name
 ktor-client-android         = { group = "io.ktor",                          name = "ktor-client-android",              version.ref = "ktor" }
 ktor-client-content-neg     = { group = "io.ktor",                          name = "ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-serialization-json     = { group = "io.ktor",                          name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-mock            = { group = "io.ktor",                          name = "ktor-client-mock",                 version.ref = "ktor" }
+kotlinx-coroutines-test     = { group = "org.jetbrains.kotlinx",            name = "kotlinx-coroutines-test",          version.ref = "coroutines" }
 ktor-client-logging         = { group = "io.ktor",                          name = "ktor-client-logging",              version.ref = "ktor" }
 
 # Audio tag writing (ID3 / Vorbis / MP4) — used by the tag editor to persist edits to files

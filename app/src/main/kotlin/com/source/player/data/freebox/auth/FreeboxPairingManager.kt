@@ -4,29 +4,27 @@ import com.source.player.data.freebox.EndpointResolver
 import com.source.player.data.freebox.FbxResult
 import com.source.player.data.freebox.FreeboxError
 import com.source.player.data.freebox.api.AuthorizeRequestDto
-import com.source.player.data.freebox.api.FreeboxApiClient
-import com.source.player.data.freebox.api.TrackAuthorizationResultDto
 import com.source.player.data.preferences.AppPreferences
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 /**
- * Pairing: authorize on the server (the request is approved on the server itself by
- * its administrator), poll the track until granted, then persist the app_token. Must
+ * Pairing: authorize on the server (the request is approved from Telegram, so the user
+ * leaves the app and comes back), wait for the decision, then adopt the app_token. Must
  * run on the home network — the API answers denied_from_external_ip otherwise, which
  * is surfaced as-is. Also used to pair again after the server refused the old token:
  * only the token changes, the music folder, the mode and the library are kept.
- * The flow does blocking I/O (encrypted prefs): collect it off the main thread
- * (FreeboxClient.pair applies flowOn(IO)).
+ *
+ * The request in progress is kept by [PairingTracker], so the wait survives the app going
+ * to the background, a network hiccup, or the app being killed: [pair] and [resume] pick
+ * up the SAME request instead of making a new one.
  */
 class FreeboxPairingManager @Inject constructor(
-    private val api: FreeboxApiClient,
-    private val tokenStore: AppTokenStore,
+    private val tracker: PairingTracker,
     private val prefs: AppPreferences,
     private val resolver: EndpointResolver,
-    private val pairingStatus: PairingStatus,
 ) {
 
     sealed interface PairingEvent {
@@ -36,17 +34,16 @@ class FreeboxPairingManager @Inject constructor(
         data class Failed(val error: FreeboxError) : PairingEvent
     }
 
+    /** True while a request waits for its decision (the screen then resumes it, not restarts). */
+    suspend fun hasPending(): Boolean = tracker.hasPending()
+
+    /** The user gave up or starts over: the next [pair] makes a new request. */
+    suspend fun abandon() = tracker.abandon()
+
+    /** Starts pairing, or carries on with the request already in progress. */
     fun pair(manualHost: String?): Flow<PairingEvent> = flow {
         emit(PairingEvent.Discovering)
         prefs.saveFreeboxManualHost(manualHost)
-
-        val endpoint = when (val resolved = resolver.resolve(forceProbe = true)) {
-            is FbxResult.Ok -> resolved.value
-            is FbxResult.Err -> {
-                emit(PairingEvent.Failed(resolved.error))
-                return@flow
-            }
-        }
 
         val request = AuthorizeRequestDto(
             appId = FreeboxAppIdentity.APP_ID,
@@ -54,49 +51,26 @@ class FreeboxPairingManager @Inject constructor(
             appVersion = FreeboxAppIdentity.APP_VERSION,
             deviceName = FreeboxAppIdentity.DEVICE_NAME,
         )
-        val authorization = when (val outcome = api.authorize(endpoint.base, request)) {
-            is FbxResult.Ok -> outcome.value
-            is FbxResult.Err -> {
-                emit(PairingEvent.Failed(outcome.error))
-                return@flow
-            }
+        // A request still valid is carried on, never doubled.
+        val begun = tracker.beginOrReuse(request) {
+            resolver.resolve(forceProbe = true).map { it.base }
         }
-
-        emit(PairingEvent.AwaitingValidation)
-        while (true) {
-            delay(POLL_INTERVAL_MS)
-            val status = when (val outcome = api.trackAuthorization(endpoint.base, authorization.trackId)) {
-                is FbxResult.Ok -> outcome.value.status
-                is FbxResult.Err -> {
-                    emit(PairingEvent.Failed(outcome.error))
-                    return@flow
-                }
-            }
-            when (status) {
-                TrackAuthorizationResultDto.STATUS_PENDING -> continue
-                TrackAuthorizationResultDto.STATUS_GRANTED -> {
-                    tokenStore.appToken = authorization.appToken
-                    pairingStatus.clear()
-                    emit(PairingEvent.Granted)
-                    return@flow
-                }
-                TrackAuthorizationResultDto.STATUS_DENIED -> {
-                    emit(PairingEvent.Failed(FreeboxError.PairingDenied))
-                    return@flow
-                }
-                TrackAuthorizationResultDto.STATUS_TIMEOUT -> {
-                    emit(PairingEvent.Failed(FreeboxError.PairingTimeout))
-                    return@flow
-                }
-                else -> {
-                    emit(PairingEvent.Failed(FreeboxError.Api(code = "authorize_$status")))
-                    return@flow
-                }
-            }
+        when (begun) {
+            is FbxResult.Ok -> emitAll(follow(begun.value))
+            is FbxResult.Err -> emit(PairingEvent.Failed(begun.error))
         }
     }
 
-    private companion object {
-        const val POLL_INTERVAL_MS = 1_000L
+    /** Back in front, or the app starting: carries on with the request in progress, if any. */
+    fun resume(): Flow<PairingEvent> = flow {
+        tracker.current()?.let { emitAll(follow(it)) }
+    }
+
+    private fun follow(pending: PendingPairing): Flow<PairingEvent> = flow {
+        emit(PairingEvent.AwaitingValidation)
+        when (val outcome = tracker.await(pending)) {
+            PairingTracker.Outcome.Granted -> emit(PairingEvent.Granted)
+            is PairingTracker.Outcome.Failed -> emit(PairingEvent.Failed(outcome.error))
+        }
     }
 }

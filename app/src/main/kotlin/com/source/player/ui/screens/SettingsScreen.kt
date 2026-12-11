@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +94,13 @@ fun SettingsScreen(
   var showColorPicker by remember { mutableStateOf(false) }
   var showAudioOutput by remember { mutableStateOf(false) }
   var showFreeboxDialog by remember { mutableStateOf(false) }
+
+  // Back from Telegram (where the request is approved): ask about the request again.
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resumePairing() }
+
+  // A request carried on after the app was closed or the screen left: show its dialog.
+  val pairingInProgress = freeboxPairing is FreeboxPairingState.Pairing
+  LaunchedEffect(pairingInProgress) { if (pairingInProgress) showFreeboxDialog = true }
 
   // Right after a successful pairing: choose the music folder (it switches to Stream).
   LaunchedEffect(openMusicFolderPicker) {
@@ -749,8 +758,8 @@ fun FreeboxDialog(
                 !paired -> {
                   Text(
                           "Pairing must be done at home, on your Wi-Fi. When you tap Pair, " +
-                                  "the request is sent to your home server: its administrator " +
-                                  "has to approve it there, so stay on the home Wi-Fi until it is done.",
+                                  "the request is sent to your home server and you accept it in Telegram: " +
+                                  "come back here afterwards, the request stays valid for 5 minutes.",
                           style = MaterialTheme.typography.bodyMedium,
                   )
                   Row(

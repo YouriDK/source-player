@@ -57,6 +57,11 @@ val gitSha: String =
     }
 
 android {
+    testOptions {
+        // android.util.Log becomes a no-op in JVM tests (the API client logs failures).
+        unitTests.isReturnDefaultValues = true
+    }
+
     namespace = "com.source.player"
     compileSdk = 36
 
@@ -254,4 +259,6 @@ dependencies {
 
     // Unit tests (JVM, pure Kotlin code only)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
 }

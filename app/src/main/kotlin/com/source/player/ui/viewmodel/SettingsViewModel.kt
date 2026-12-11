@@ -27,6 +27,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -248,13 +249,36 @@ constructor(
         private var pairingJob: Job? = null
         private var checkJob: Job? = null
 
+        init {
+                // The app starting again with a request still waiting (killed while the user was
+                // approving it in Telegram): carry on with that request, never make a second one.
+                resumePairing()
+        }
+
+        /** Starts pairing, or carries on with the request already in progress. */
         fun startPairing(host: String?) {
+                collectPairing(freebox.pair(host?.trim()?.takeIf { it.isNotEmpty() }))
+        }
+
+        /**
+         * The screen is back in front, or the app starts: if a request is waiting, ask about it
+         * again now (it may have been approved while the app was away) and carry on waiting for
+         * THAT request.
+         */
+        fun resumePairing() {
+                viewModelScope.launch {
+                        if (freebox.hasPendingPairing()) collectPairing(freebox.resumePairing())
+                }
+        }
+
+        // viewModelScope: the wait does not depend on the dialog or the screen being in front.
+        private fun collectPairing(events: Flow<PairingEvent>) {
                 pairingJob?.cancel()
                 _freeboxPairing.value = FreeboxPairingState.Pairing("Looking for your home server\u2026")
                 pairingJob =
                         viewModelScope.launch {
                                 try {
-                                        freebox.pair(host?.trim()?.takeIf { it.isNotEmpty() }).collect { event ->
+                                        events.collect { event ->
                                                 when (event) {
                                                         PairingEvent.Discovering ->
                                                                 _freeboxPairing.value =
@@ -263,9 +287,7 @@ constructor(
                                                                         )
                                                         PairingEvent.AwaitingValidation ->
                                                                 _freeboxPairing.value =
-                                                                        FreeboxPairingState.Pairing(
-                                                                                "Waiting for approval on the server (home Wi-Fi)\u2026"
-                                                                        )
+                                                                        FreeboxPairingState.Pairing(PAIRING_WAIT_TEXT)
                                                         PairingEvent.Granted -> {
                                                                 _freeboxPairing.value = FreeboxPairingState.Idle
                                                                 checkFreebox()
@@ -282,6 +304,12 @@ constructor(
                                                                         FreeboxPairingState.Error(event.error.toMessage())
                                                 }
                                         }
+                                        // A resume with nothing to resume ends without an event.
+                                        if (_freeboxPairing.value is FreeboxPairingState.Pairing &&
+                                                !freebox.hasPendingPairing()
+                                        ) {
+                                                _freeboxPairing.value = FreeboxPairingState.Idle
+                                        }
                                 } catch (e: CancellationException) {
                                         throw e
                                 } catch (e: Exception) {
@@ -293,10 +321,12 @@ constructor(
                         }
         }
 
+        /** The user gives up: the request in progress is forgotten, the next "Pair" makes a new one. */
         fun cancelPairing() {
                 pairingJob?.cancel()
                 pairingJob = null
                 _freeboxPairing.value = FreeboxPairingState.Idle
+                viewModelScope.launch { freebox.abandonPairing() }
         }
 
         fun checkFreebox() {
@@ -343,14 +373,19 @@ constructor(
         }
 }
 
+/** What the waiting dialog says: the request is approved in Telegram and stays valid 5 minutes. */
+private const val PAIRING_WAIT_TEXT =
+        "Accept the request in Telegram, then come back here. It stays valid for 5 minutes " +
+                "\u2014 stay on your home Wi-Fi until it is done."
+
 /** English messages for pairing failures (mirrors Boxpix's ErrorMessages). */
 private fun FreeboxError.toMessage(): String =
         when (this) {
                 is FreeboxError.Network, FreeboxError.BoxNotFound ->
                         "Can't reach the home server \u2014 are you on your home Wi-Fi?"
-                FreeboxError.PairingDenied -> "Pairing refused on the server"
+                FreeboxError.PairingDenied -> "Pairing refused \u2014 tap Pair and accept it in Telegram"
                 FreeboxError.PairingTimeout ->
-                        "Pairing not approved in time \u2014 tap Pair and ask for it to be approved on the server"
+                        "Pairing not accepted in time (it stays valid for 5 minutes) \u2014 tap Pair and accept it in Telegram"
                 FreeboxError.NotPaired -> "Not paired with the server \u2014 pair again (home Wi-Fi)"
                 is FreeboxError.Http -> "Server error: HTTP $status"
                 is FreeboxError.Api ->
