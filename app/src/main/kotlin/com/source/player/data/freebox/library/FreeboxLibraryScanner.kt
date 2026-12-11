@@ -1003,8 +1003,8 @@ class FreeboxLibraryScanner @Inject constructor(
     private fun setProgress(p: ScanProgress) {
         _progress.value = p
         _progressMessage.value = when {
-            p.isScanning && p.totalCount > 0 -> "Scanning Freebox… ${p.scannedCount} / ${p.totalCount}"
-            p.isScanning -> "Scanning Freebox…"
+            p.isScanning && p.totalCount > 0 -> "Scanning home server… ${p.scannedCount} / ${p.totalCount}"
+            p.isScanning -> "Scanning home server…"
             else -> null
         }
     }
@@ -1015,10 +1015,10 @@ class FreeboxLibraryScanner @Inject constructor(
 
     /** Short, user-facing message for a scan failure. */
     private fun describe(e: Throwable): String = when {
-        e is FreeboxAuthException -> "Freebox refused access — pair the app again"
-        e is FreeboxUnreachableException -> "Freebox not reachable on the local network"
-        e is FileNotFoundException -> "Music folder not found on the Freebox"
-        isTimeout(e) -> "Freebox timed out"
+        e is FreeboxAuthException -> "The home server refused access — pair the app again"
+        e is FreeboxUnreachableException -> "Home server not reachable on the local network"
+        e is FileNotFoundException -> "Music folder not found on the home server"
+        isTimeout(e) -> "Home server timed out"
         else -> e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
     }
 

@@ -16,7 +16,7 @@ data class FreeboxResponse<T>(
     val msg: String? = null,
 )
 
-/** GET http://mafreebox.freebox.fr/api_version — unauthenticated discovery. */
+/** GET https://<host>/api_version — unauthenticated discovery. */
 @Serializable
 data class ApiVersionDto(
     @SerialName("api_version") val apiVersion: String,

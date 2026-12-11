@@ -13,9 +13,11 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 /**
- * One-time pairing: authorize on the box (physical validation on its display),
- * poll the track until granted, then persist the app_token. Must run on the LAN —
- * the API answers denied_from_external_ip otherwise, which is surfaced as-is.
+ * Pairing: authorize on the server (the request is approved on the server itself by
+ * its administrator), poll the track until granted, then persist the app_token. Must
+ * run on the home network — the API answers denied_from_external_ip otherwise, which
+ * is surfaced as-is. Also used to pair again after the server refused the old token:
+ * only the token changes, the music folder, the mode and the library are kept.
  * The flow does blocking I/O (encrypted prefs): collect it off the main thread
  * (FreeboxClient.pair applies flowOn(IO)).
  */
@@ -24,6 +26,7 @@ class FreeboxPairingManager @Inject constructor(
     private val tokenStore: AppTokenStore,
     private val prefs: AppPreferences,
     private val resolver: EndpointResolver,
+    private val pairingStatus: PairingStatus,
 ) {
 
     sealed interface PairingEvent {
@@ -73,6 +76,7 @@ class FreeboxPairingManager @Inject constructor(
                 TrackAuthorizationResultDto.STATUS_PENDING -> continue
                 TrackAuthorizationResultDto.STATUS_GRANTED -> {
                     tokenStore.appToken = authorization.appToken
+                    pairingStatus.clear()
                     emit(PairingEvent.Granted)
                     return@flow
                 }

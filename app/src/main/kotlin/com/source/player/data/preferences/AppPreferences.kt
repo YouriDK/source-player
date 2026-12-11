@@ -154,14 +154,16 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
             dto.deviceName?.let { prefs[Keys.FBX_BOX_NAME] = it }
           }
 
-  /** Null, blank or the default LAN host clears the override. */
+  /**
+   * "host" or "host:port" (a pasted scheme or path is cleaned up). Null, blank, the
+   * gateway's default address or the former Freebox name clears the override.
+   */
   suspend fun saveFreeboxManualHost(host: String?) =
           ctx.dataStore.edit { prefs ->
-            val trimmed = host?.trim()
-            if (trimmed.isNullOrEmpty() || trimmed == ApiUrls.LAN_HOST) {
+            if (ApiUrls.isDefaultHost(host)) {
               prefs.remove(Keys.FBX_MANUAL_HOST)
             } else {
-              prefs[Keys.FBX_MANUAL_HOST] = trimmed
+              prefs[Keys.FBX_MANUAL_HOST] = ApiUrls.normalizeHost(host)!!
             }
           }
 
@@ -308,7 +310,7 @@ data class FreeboxSettings(
         val startFolderB64: String?,
         val startFolderDisplay: String?,
 ) {
-  /** Remote (*.fbxos.fr) API base, or null when the box exposes no remote access. */
+  /** Remote API base announced by the server, or null when it exposes no remote access. */
   fun remoteBase(): String? {
     if (apiDomain == null || httpsPort == null || apiBaseUrl == null || apiVersion == null) return null
     return ApiUrls.apiBase("https", apiDomain, httpsPort, apiBaseUrl, apiVersion)

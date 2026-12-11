@@ -8,6 +8,7 @@ import com.source.player.data.freebox.FreeboxError
 import com.source.player.data.freebox.api.FreeboxApiClient
 import com.source.player.data.freebox.api.FreeboxCrypto
 import com.source.player.data.freebox.isAuthError
+import com.source.player.data.freebox.isTokenRejected
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,12 +20,18 @@ import javax.inject.Singleton
  * Owns the session_token lifecycle: opens a session on demand (challenge →
  * HMAC-SHA1 → session) and transparently re-authenticates once when a call
  * comes back 403 auth_required/invalid_token.
+ *
+ * A login refused with invalid_token means the server does not know the stored app
+ * token (a phone paired with the former Freebox, a revoked app): that is not retried,
+ * it is remembered in [PairingStatus] and the failure surfaces as
+ * [FreeboxError.NotPaired], which the UI turns into "pair again".
  */
 @Singleton
 class FreeboxSessionManager @Inject constructor(
     private val api: FreeboxApiClient,
     private val tokenStore: AppTokenStore,
     private val resolver: EndpointResolver,
+    private val pairingStatus: PairingStatus,
 ) {
 
     @Volatile
@@ -108,6 +115,10 @@ class FreeboxSessionManager @Inject constructor(
             log("login: no app_token stored — not paired")
             return FbxResult.Err(FreeboxError.NotPaired)
         }
+        if (pairingStatus.isRejected(appToken)) {
+            log("login: the server refused this app_token already — pairing needed")
+            return FbxResult.Err(FreeboxError.NotPaired)
+        }
 
         log("login: requesting challenge on $base")
         val challenge = when (val outcome = api.loginChallenge(base)) {
@@ -132,7 +143,12 @@ class FreeboxSessionManager @Inject constructor(
             }
             is FbxResult.Err -> {
                 log("login: session open failed — ${outcome.error}")
-                outcome
+                if (outcome.error.isTokenRejected()) {
+                    pairingStatus.markRejected(appToken)
+                    FbxResult.Err(FreeboxError.NotPaired)
+                } else {
+                    outcome
+                }
             }
         }
     }

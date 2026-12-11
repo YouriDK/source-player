@@ -481,11 +481,11 @@ constructor(
     private fun operationMessage(e: Exception): String =
             when (e) {
                 is FileOperationException, is FreeboxPermissionException -> e.message ?: "Operation refused"
-                is FreeboxTaskTimeoutException -> "The Freebox is still working on it — refresh in a moment"
-                is FreeboxAuthException -> "Not connected to the Freebox — pair it in Settings"
-                is FreeboxUnreachableException -> "Can't reach the Freebox"
+                is FreeboxTaskTimeoutException -> "The server is still working on it — refresh in a moment"
+                is FreeboxAuthException -> "Not paired with the home server — pair again in Settings"
+                is FreeboxUnreachableException -> "Can't reach the home server"
                 is FileNotFoundException -> "An item no longer exists — the list was refreshed"
-                else -> "Freebox error: ${e.message ?: e.javaClass.simpleName}"
+                else -> "Server error: ${e.message ?: e.javaClass.simpleName}"
             }
 
     // ---- Music folder picker ----
@@ -570,12 +570,12 @@ constructor(
             when (e) {
                 is FreeboxAuthException ->
                         FreeboxUiState.Error(
-                                "Not connected to the Freebox — pair it in Settings",
+                                "Not paired with the home server — pair again in Settings",
                                 retryable = false,
                                 needsPairing = true,
                         )
                 is FreeboxUnreachableException ->
-                        FreeboxUiState.Error("Can't reach the Freebox", retryable = true)
+                        FreeboxUiState.Error("Can't reach the home server", retryable = true)
                 is FileNotFoundException ->
                         FreeboxUiState.Error("Folder not found", retryable = true)
                 else ->
@@ -655,7 +655,7 @@ constructor(
             FreeboxFolder(url = url, displayPath = FreeboxPaths.toDisplayPath(url), name = name)
 
     companion object {
-        val ROOT = FreeboxFolder(url = FreeboxPaths.SCHEME, displayPath = "", name = "Freebox")
+        val ROOT = FreeboxFolder(url = FreeboxPaths.SCHEME, displayPath = "", name = "Home server")
 
         private const val CACHE_SIZE = 50
 

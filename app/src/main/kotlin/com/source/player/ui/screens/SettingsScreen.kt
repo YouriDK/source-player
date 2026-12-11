@@ -24,6 +24,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.source.player.BuildConfig
 import com.source.player.data.freebox.ConnectionMode
+import com.source.player.data.freebox.api.ApiUrls
 import com.source.player.data.preferences.LibraryLayout
 import com.source.player.data.preferences.LibraryMode
 import com.source.player.ui.components.openMusicFolderPicker
@@ -120,12 +121,12 @@ fun SettingsScreen(
 
     SettingsSection("Root") {
       SettingsItem(
-              "Freebox",
+              "Home server",
               HugeIcons.Cloud,
               subtitle =
-                      if (!freeboxPaired) "Pair with your Freebox"
+                      if (!freeboxPaired) "Pair with your home server"
                       else {
-                        val name = freeboxBoxName ?: "Freebox"
+                        val name = freeboxBoxName ?: "Home server"
                         when (val st = freeboxStatus) {
                           is FreeboxStatusUi.Ok -> "$name \u00B7 Connected (${st.status.mode.label()})"
                           FreeboxStatusUi.Checking -> "$name \u00B7 Checking\u2026"
@@ -622,7 +623,7 @@ private fun LibraryModeItem(mode: LibraryMode, onChange: (LibraryMode) -> Unit) 
             Text(
                     when (mode) {
                       LibraryMode.LOCAL -> "Music on this phone"
-                      LibraryMode.STREAM -> "Music folder of your Freebox"
+                      LibraryMode.STREAM -> "Music folder of your home server"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -729,7 +730,7 @@ fun FreeboxDialog(
 
   AlertDialog(
           onDismissRequest = { if (!isPairing) onDismiss() },
-          title = { Text("Freebox") },
+          title = { Text("Home server") },
           text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
               when {
@@ -747,10 +748,9 @@ fun FreeboxDialog(
                 }
                 !paired -> {
                   Text(
-                          "Pairing must be done at home on your Wi-Fi. When you tap Pair, " +
-                                  "confirm on the Freebox's screen. Then allow file access for " +
-                                  "Source in Freebox OS \u2192 Settings \u2192 Access management " +
-                                  "\u2192 Applications.",
+                          "Pairing must be done at home, on your Wi-Fi. When you tap Pair, " +
+                                  "the request is sent to your home server: its administrator " +
+                                  "has to approve it there, so stay on the home Wi-Fi until it is done.",
                           style = MaterialTheme.typography.bodyMedium,
                   )
                   Row(
@@ -770,7 +770,7 @@ fun FreeboxDialog(
                             value = host,
                             onValueChange = { host = it },
                             label = { Text("Host") },
-                            placeholder = { Text("mafreebox.freebox.fr") },
+                            placeholder = { Text(ApiUrls.LAN_HOST) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                     )
@@ -785,13 +785,13 @@ fun FreeboxDialog(
                 }
                 confirmUnpair -> {
                   Text(
-                          "Unpair this Freebox? Source will lose access to its disks until " +
+                          "Unpair from the home server? Source will lose access to its disks until " +
                                   "you pair it again.",
                           style = MaterialTheme.typography.bodyMedium,
                   )
                 }
                 else -> {
-                  val name = boxName ?: "Freebox"
+                  val name = boxName ?: "Home server"
                   val statusLine =
                           when (status) {
                             is FreeboxStatusUi.Ok ->

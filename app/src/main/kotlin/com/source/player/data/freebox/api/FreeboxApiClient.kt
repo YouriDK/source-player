@@ -42,7 +42,7 @@ import javax.inject.Singleton
  * (discovery, pairing, login, fs/ls, /dl/, and the Folders tab's file operations:
  * fs/mkdir, fs/rename, fs/mv + fs/tasks). There is deliberately no fs/rm: deleting
  * from the Folders tab moves files to the music folder's trash instead. Stateless: callers provide the
- * resolved base URL (e.g. "http://mafreebox.freebox.fr/api/v16") and, where needed,
+ * resolved base URL (e.g. "https://192.168.1.145:20097/api/v16") and, where needed,
  * the session token. Session lifecycle lives in FreeboxSessionManager.
  *
  * Uses the dedicated `@Named("freebox")` client (no Logging plugin, so the
@@ -58,7 +58,7 @@ class FreeboxApiClient @Inject constructor(
     /** Unauthenticated discovery; also serves as the LAN reachability probe. */
     suspend fun apiVersion(
         host: String,
-        https: Boolean = false,
+        https: Boolean = true,
         timeoutMillis: Long = DISCOVERY_TIMEOUT_MS,
     ): FbxResult<ApiVersionDto> {
         val scheme = if (https) "https" else "http"
@@ -226,7 +226,7 @@ class FreeboxApiClient @Inject constructor(
         pathB64: String,
         range: LongRange? = null,
     ): FbxResult<ByteArray> {
-        val url = "$base/dl/$pathB64"
+        val url = ApiUrls.downloadUrl(base, pathB64)
         val response = try {
             http.get(url) {
                 header(X_FBX_APP_AUTH, sessionToken)
@@ -270,7 +270,7 @@ class FreeboxApiClient @Inject constructor(
         rangeHeader: String?,
         block: suspend (HttpResponse) -> T,
     ): T {
-        val url = "$base/dl/$pathB64"
+        val url = ApiUrls.downloadUrl(base, pathB64)
         return try {
             http.prepareGet(url) {
                 header(X_FBX_APP_AUTH, sessionToken)
@@ -310,7 +310,7 @@ class FreeboxApiClient @Inject constructor(
         require(offset >= 0) { "offset must be >= 0" }
         require(length >= 0) { "length must be >= 0" }
         if (length == 0) return FbxResult.Ok(ByteArray(0))
-        val url = "$base/dl/$pathB64"
+        val url = ApiUrls.downloadUrl(base, pathB64)
         val last = offset + length - 1
         return try {
             http.prepareGet(url) {

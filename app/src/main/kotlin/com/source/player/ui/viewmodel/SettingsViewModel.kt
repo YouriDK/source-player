@@ -250,7 +250,7 @@ constructor(
 
         fun startPairing(host: String?) {
                 pairingJob?.cancel()
-                _freeboxPairing.value = FreeboxPairingState.Pairing("Looking for your Freebox\u2026")
+                _freeboxPairing.value = FreeboxPairingState.Pairing("Looking for your home server\u2026")
                 pairingJob =
                         viewModelScope.launch {
                                 try {
@@ -259,12 +259,12 @@ constructor(
                                                         PairingEvent.Discovering ->
                                                                 _freeboxPairing.value =
                                                                         FreeboxPairingState.Pairing(
-                                                                                "Looking for your Freebox\u2026"
+                                                                                "Looking for your home server\u2026"
                                                                         )
                                                         PairingEvent.AwaitingValidation ->
                                                                 _freeboxPairing.value =
                                                                         FreeboxPairingState.Pairing(
-                                                                                "Waiting for validation on the Freebox\u2026"
+                                                                                "Waiting for approval on the server (home Wi-Fi)\u2026"
                                                                         )
                                                         PairingEvent.Granted -> {
                                                                 _freeboxPairing.value = FreeboxPairingState.Idle
@@ -287,7 +287,7 @@ constructor(
                                 } catch (e: Exception) {
                                         _freeboxPairing.value =
                                                 FreeboxPairingState.Error(
-                                                        "Can't reach the Freebox \u2014 are you on your home Wi-Fi?"
+                                                        "Can't reach the home server \u2014 are you on your home Wi-Fi?"
                                                 )
                                 }
                         }
@@ -347,13 +347,16 @@ constructor(
 private fun FreeboxError.toMessage(): String =
         when (this) {
                 is FreeboxError.Network, FreeboxError.BoxNotFound ->
-                        "Can't reach the Freebox \u2014 are you on your home Wi-Fi?"
-                FreeboxError.PairingDenied -> "Pairing refused on the Freebox"
+                        "Can't reach the home server \u2014 are you on your home Wi-Fi?"
+                FreeboxError.PairingDenied -> "Pairing refused on the server"
                 FreeboxError.PairingTimeout ->
-                        "Pairing timed out \u2014 tap Pair and validate on the Freebox screen"
-                FreeboxError.NotPaired -> "Freebox error: not_paired"
-                is FreeboxError.Http -> "Freebox error: HTTP $status"
+                        "Pairing not approved in time \u2014 tap Pair and ask for it to be approved on the server"
+                FreeboxError.NotPaired -> "Not paired with the server \u2014 pair again (home Wi-Fi)"
+                is FreeboxError.Http -> "Server error: HTTP $status"
                 is FreeboxError.Api ->
-                        if (code == "denied_from_external_ip") "Pairing must be done from your home Wi-Fi"
-                        else "Freebox error: $code"
+                        when (code) {
+                                "denied_from_external_ip" -> "Pairing must be done from your home Wi-Fi"
+                                "too_many_requests" -> "Too many attempts \u2014 wait a few minutes and try again"
+                                else -> "Server error: $code"
+                        }
         }

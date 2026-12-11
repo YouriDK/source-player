@@ -42,7 +42,7 @@ fun StreamStatusBanner(
     val problem = banner !is StreamBanner.Indexing
     val label =
             when (banner) {
-                StreamBanner.Unreachable -> "Freebox unreachable"
+                StreamBanner.Unreachable -> "Home server unreachable"
                 StreamBanner.PairingLost -> "Pairing lost"
                 StreamBanner.MusicFolderMissing -> "Music folder not found"
                 is StreamBanner.Indexing -> banner.message
@@ -159,7 +159,7 @@ fun ChooseMusicFolderState(onChoose: () -> Unit, modifier: Modifier = Modifier) 
     BrowserEmptyState(
             icon = HugeIcons.Cloud,
             title = "Choose your music folder",
-            body = "Stream mode plays the music folder of your Freebox. Pick it once, change it any time in Settings.",
+            body = "Stream mode plays the music folder of your home server. Pick it once, change it any time in Settings.",
             action = "Choose your music folder",
             onAction = onChoose,
             modifier = modifier,

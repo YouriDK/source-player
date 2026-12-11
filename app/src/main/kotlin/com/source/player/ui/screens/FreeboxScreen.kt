@@ -162,10 +162,10 @@ fun FreeboxScreen(
                 false ->
                         BrowserEmptyState(
                                 icon = HugeIcons.Cloud,
-                                title = "Connect your Freebox",
+                                title = "Connect your home server",
                                 body =
-                                        "Pair Source with your Freebox to browse its disks and play your music.",
-                                action = "Connect your Freebox",
+                                        "Pair Source with your home server to browse its disks and play your music.",
+                                action = "Connect your home server",
                                 onAction = openSettings,
                         )
                 true -> {
@@ -374,7 +374,7 @@ private fun FreeboxPickerListing(
         BrowserEmptyState(
                 icon = HugeIcons.FolderOff,
                 title = if (atRoot) "No disks found" else "Empty folder",
-                body = if (atRoot) "Plug a disk into your Freebox." else null,
+                body = if (atRoot) "No disk is shared by your home server." else null,
         )
         return
     }
@@ -456,7 +456,7 @@ private fun FreeboxListing(
         BrowserEmptyState(
                 icon = HugeIcons.MusicNote,
                 title = if (atRoot) "No disks found" else "No audio files here",
-                body = if (atRoot) "Plug a disk into your Freebox." else null,
+                body = if (atRoot) "No disk is shared by your home server." else null,
         )
         return
     }

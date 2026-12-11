@@ -114,7 +114,7 @@ fun ConfirmTrashDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit)
                 text = {
                         Text(
                                 "They'll be moved to the “.corbeille” folder at the root of your music " +
-                                        "folder on the Freebox. Nothing is erased: empty it from Freebox OS.",
+                                        "folder on the home server. Nothing is erased: the server's administrator empties it.",
                         )
                 },
                 confirmButton = { TextButton(onClick = onConfirm) { Text("Delete") } },

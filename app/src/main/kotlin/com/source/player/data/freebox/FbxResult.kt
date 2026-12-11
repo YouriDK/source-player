@@ -39,3 +39,6 @@ fun FreeboxError.isAuthError(): Boolean = when (this) {
     is FreeboxError.Http -> status == 403
     else -> false
 }
+
+/** The server answered a login with "I do not know this app token": only a new pairing fixes it. */
+fun FreeboxError.isTokenRejected(): Boolean = this is FreeboxError.Api && code == "invalid_token"

@@ -1,36 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    The disks are served by the home server's gateway, over HTTPS only. Its certificate
+    is signed by a private authority, name-constrained to the remote name and to
+    192.168.1.0/24; this file makes the app trust that authority for the gateway's
+    addresses:
+      - home:    the local IPs (the certificate carries them as IP subject alternative names)
+      - outside: the remote name, on the port the router forwards
+    Every network client of the app (Ktor's Android engine for the API, ExoPlayer's
+    HttpURLConnection for /dl/) goes through the platform trust manager, which reads
+    this file. Any other host keeps the system authorities.
+-->
 <network-security-config>
     <!--
-        Cleartext HTTP is allowed because the app talks to Sonos speakers, Chromecast
-        receivers, and the in-app local audio server over LAN IPs (e.g. 192.168.1.x:1400).
+        Cleartext HTTP stays allowed for ONE reason: the app talks to Sonos speakers over
+        LAN IPs (SOAP on port 1400, UPnP description), and Chromecast receivers use the
+        phone's own local audio server (that one is a server socket, not concerned by this
+        file). Android's <domain> element only matches exact hostnames or IP literals,
+        never CIDR ranges, so "private LAN only" cannot be expressed for unknown speaker
+        addresses. The gateway's addresses below are explicitly forbidden in cleartext,
+        and the code only builds https:// URLs for it. All other calls (Last.fm, ...) are
+        HTTPS.
 
-        Android's <domain> element only matches DNS hostnames, never IP literals or CIDR
-        ranges, so there is no way to whitelist "private LAN only" here. All other network
-        calls in the app (Last.fm, etc.) already use HTTPS.
+        The private authority is also accepted next to the system ones as a fallback,
+        should a platform version not match the IP entries below; its name constraints
+        keep it from vouching for anything but the gateway's addresses.
     -->
-    <base-config cleartextTrafficPermitted="true" />
-
-    <!--
-        Freebox OS API. LAN: mafreebox.freebox.fr (api_version discovery and API calls
-        over HTTP; HTTPS validated against the Freebox CAs when used). Remote:
-        *.fbxos.fr over HTTPS only, validated against the two Freebox Root CAs (the
-        box's certificate is not issued by a public CA).
-    -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">mafreebox.freebox.fr</domain>
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="@raw/freebox_root_ca" />
-            <certificates src="@raw/freebox_ecc_root_ca" />
+            <certificates src="@raw/passerelle_ca" />
         </trust-anchors>
-    </domain-config>
+    </base-config>
 
     <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="true">fbxos.fr</domain>
+        <domain includeSubdomains="false">192.168.1.145</domain>
+        <domain includeSubdomains="false">192.168.1.144</domain>
+        <domain includeSubdomains="false">0qfxl5j6.fbxos.fr</domain>
         <trust-anchors>
-            <certificates src="system" />
-            <certificates src="@raw/freebox_root_ca" />
-            <certificates src="@raw/freebox_ecc_root_ca" />
+            <certificates src="@raw/passerelle_ca" />
         </trust-anchors>
     </domain-config>
 </network-security-config>

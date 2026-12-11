@@ -12,12 +12,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Picks the base URL for API calls: LAN first (quick discovery probe, which also
- * refreshes the stored endpoint metadata), remote *.fbxos.fr as fallback.
+ * Picks the base URL for API calls: the home network first (quick discovery probe,
+ * which also refreshes the stored endpoint metadata), the remote domain announced by
+ * the server as fallback.
  *
- * On LAN the API is reached over plain HTTP at mafreebox.freebox.fr (or the manual
- * host override) — explicitly supported by the API. Remote access is HTTPS-only,
- * validated against the embedded Freebox Root CAs (network_security_config.xml).
+ * Everything is HTTPS: the gateway has no cleartext port for phones. Its certificate
+ * comes from a private authority that network_security_config.xml trusts for the local
+ * address and for the remote name; the local address is an IP, checked against the
+ * certificate's IP subject alternative names.
  */
 @Singleton
 class EndpointResolver @Inject constructor(
@@ -42,7 +44,7 @@ class EndpointResolver @Inject constructor(
         if (!forceProbe) current?.let { return it.ok() }
 
         val snapshot = prefs.freeboxSettings.first()
-        val lanHost = snapshot.manualHost ?: ApiUrls.LAN_HOST
+        val lanHost = ApiUrls.lanHost(snapshot.manualHost)
 
         val startedAt = System.nanoTime()
         when (val discovery = api.apiVersion(lanHost).also {
@@ -51,7 +53,7 @@ class EndpointResolver @Inject constructor(
             is FbxResult.Ok -> {
                 prefs.saveFreeboxDiscovery(discovery.value)
                 val dto = discovery.value
-                val base = ApiUrls.apiBase("http", lanHost, null, dto.apiBaseUrl, dto.apiVersion)
+                val base = ApiUrls.apiBase("https", lanHost, null, dto.apiBaseUrl, dto.apiVersion)
                 log("LAN endpoint: $base (api_version=${dto.apiVersion}, https_available=${dto.httpsAvailable})")
                 Endpoint(base, ConnectionMode.LAN).also { current = it }.ok()
             }

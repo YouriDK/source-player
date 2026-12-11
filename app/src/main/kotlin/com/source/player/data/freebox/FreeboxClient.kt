@@ -1,6 +1,7 @@
 package com.source.player.data.freebox
 
 import com.source.player.data.freebox.api.FileInfoDto
+import com.source.player.data.freebox.api.ApiUrls
 import com.source.player.data.freebox.api.FreeboxApiClient
 import com.source.player.data.freebox.api.FsTaskDto
 import com.source.player.data.freebox.api.PathCodec
@@ -101,7 +102,7 @@ enum class ConnectionMode { LAN, REMOTE }
 data class FreeboxStatus(val boxName: String?, val mode: ConnectionMode, val latencyMs: Long?)
 
 data class StreamingAccess(val base: String, val sessionToken: String) {
-    fun downloadUrl(fbxUrl: String): String = "$base/dl/${FreeboxPaths.toB64(fbxUrl)}"
+    fun downloadUrl(fbxUrl: String): String = ApiUrls.downloadUrl(base, FreeboxPaths.toB64(fbxUrl))
 
     companion object {
         const val AUTH_HEADER = "X-Fbx-App-Auth"
@@ -264,7 +265,7 @@ class FreeboxClient @Inject constructor(
         if (outcome is FbxResult.Err) {
             val error = outcome.error
             if (error is FreeboxError.Api && error.code == TASK_TIMEOUT) {
-                throw FreeboxTaskTimeoutException("The Freebox is still moving the files")
+                throw FreeboxTaskTimeoutException("The server is still moving the files")
             }
             throw error.toException("move to $dest")
         }
@@ -358,12 +359,11 @@ internal fun FreeboxError.toException(context: String): IOException = when (this
     is FreeboxError.Api -> when {
         isAuthError() -> FreeboxAuthException("Freebox auth error ($context): $code")
         code == "insufficient_rights" -> FreeboxPermissionException(
-            "The Freebox refused the file operation: allow \"Accès au gestionnaire de " +
-                "fichiers\" for Source in Freebox OS (Gestion des accès > Applications)",
+            "The server refused the file operation (insufficient rights for Source)",
         )
-        code == "access_denied" -> FreeboxPermissionException("The Freebox denied access to this file ($context)")
+        code == "access_denied" -> FreeboxPermissionException("The server denied access to this file ($context)")
         code == "destination_conflict" -> IOException("An item with this name already exists ($context)")
-        code == "disk_full" -> IOException("The Freebox disk is full")
+        code == "disk_full" -> IOException("The server disk is full")
         code.contains("not_found") || code.contains("no_such") -> FileNotFoundException("$context: $code")
         else -> IOException("$code: ${message ?: context}")
     }
