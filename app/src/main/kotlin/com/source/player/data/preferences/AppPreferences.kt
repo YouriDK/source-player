@@ -61,6 +61,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
     val LAYOUT_SONGS = stringPreferencesKey("library_layout_songs")
     val LAYOUT_ALBUMS = stringPreferencesKey("library_layout_albums")
     val LAYOUT_ARTISTS = stringPreferencesKey("library_layout_artists")
+    val LAYOUT_PLAYLISTS = stringPreferencesKey("library_layout_playlists")
     val GALLERY_COLUMNS = intPreferencesKey("gallery_columns")
   }
 
@@ -104,7 +105,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
   suspend fun setLibraryMode(mode: LibraryMode) =
           ctx.dataStore.edit { it[Keys.LIBRARY_MODE] = mode.name }
 
-  /** Layout of the Songs / Albums / Artists tabs and the gallery column count (2 or 3). */
+  /** Layout of the Songs / Albums / Artists / Playlists tabs and the gallery column count (2 or 3). */
   val libraryLayouts: Flow<LibraryLayoutSettings> =
           ctx.dataStore.data
                   .map { prefs ->
@@ -113,6 +114,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
                             songs = LibraryLayout.fromKey(prefs[Keys.LAYOUT_SONGS], d.songs),
                             albums = LibraryLayout.fromKey(prefs[Keys.LAYOUT_ALBUMS], d.albums),
                             artists = LibraryLayout.fromKey(prefs[Keys.LAYOUT_ARTISTS], d.artists),
+                            playlists = LibraryLayout.fromKey(prefs[Keys.LAYOUT_PLAYLISTS], d.playlists),
                             galleryColumns =
                                     (prefs[Keys.GALLERY_COLUMNS] ?: d.galleryColumns).coerceIn(2, 3),
                     )
@@ -122,6 +124,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
   suspend fun setSongsLayout(v: LibraryLayout) = ctx.dataStore.edit { it[Keys.LAYOUT_SONGS] = v.name }
   suspend fun setAlbumsLayout(v: LibraryLayout) = ctx.dataStore.edit { it[Keys.LAYOUT_ALBUMS] = v.name }
   suspend fun setArtistsLayout(v: LibraryLayout) = ctx.dataStore.edit { it[Keys.LAYOUT_ARTISTS] = v.name }
+  suspend fun setPlaylistsLayout(v: LibraryLayout) = ctx.dataStore.edit { it[Keys.LAYOUT_PLAYLISTS] = v.name }
   suspend fun setGalleryColumns(v: Int) =
           ctx.dataStore.edit { it[Keys.GALLERY_COLUMNS] = v.coerceIn(2, 3) }
 

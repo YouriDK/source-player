@@ -126,6 +126,7 @@ constructor(
         fun setSongsLayout(v: LibraryLayout) = viewModelScope.launch { prefs.setSongsLayout(v) }
         fun setAlbumsLayout(v: LibraryLayout) = viewModelScope.launch { prefs.setAlbumsLayout(v) }
         fun setArtistsLayout(v: LibraryLayout) = viewModelScope.launch { prefs.setArtistsLayout(v) }
+        fun setPlaylistsLayout(v: LibraryLayout) = viewModelScope.launch { prefs.setPlaylistsLayout(v) }
         fun setGalleryColumns(v: Int) = viewModelScope.launch { prefs.setGalleryColumns(v) }
         fun setFontFamily(v: String) = viewModelScope.launch { prefs.setFontFamily(v) }
 

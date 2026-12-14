@@ -187,6 +187,13 @@ fun SettingsScreen(
               onSelect = { vm.setArtistsLayout(it) },
       )
       SegmentedChoiceItem(
+              title = "Playlists",
+              options = listOf(LibraryLayout.LIST, LibraryLayout.GALLERY),
+              selected = if (layouts.playlists == LibraryLayout.GALLERY) LibraryLayout.GALLERY else LibraryLayout.LIST,
+              label = { it.label() },
+              onSelect = { vm.setPlaylistsLayout(it) },
+      )
+      SegmentedChoiceItem(
               title = "Gallery columns",
               options = listOf(2, 3),
               selected = layouts.galleryColumns,

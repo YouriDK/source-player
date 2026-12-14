@@ -1,6 +1,6 @@
 package com.source.player.data.preferences
 
-/** How a Library tab (Songs / Albums / Artists) lays out its items. */
+/** How a Library tab (Songs / Albums / Artists / Playlists) lays out its items. */
 enum class LibraryLayout {
   /** Compact rows. */
   LIST,
@@ -26,5 +26,7 @@ data class LibraryLayoutSettings(
         val songs: LibraryLayout = LibraryLayout.LIST,
         val albums: LibraryLayout = LibraryLayout.GALLERY,
         val artists: LibraryLayout = LibraryLayout.LIST,
+        /** Playlists: [LibraryLayout.LIST] or [LibraryLayout.GALLERY] (DETAILS shows as a list). */
+        val playlists: LibraryLayout = LibraryLayout.LIST,
         val galleryColumns: Int = 2,
 )

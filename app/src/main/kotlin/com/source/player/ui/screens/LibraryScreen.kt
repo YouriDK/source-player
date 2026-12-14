@@ -259,6 +259,8 @@ fun LibraryScreen(
                                     playlists = filteredPlaylists,
                                     playlistCovers = vm.playlistCovers,
                                     query = query,
+                                    gallery = layouts.playlists == LibraryLayout.GALLERY,
+                                    columns = layouts.galleryColumns,
                                     onCreate = { vm.createPlaylist(it) },
                                     onClick = {
                                         navController.navigate(Routes.playlistDetail(it.id))
@@ -736,6 +738,8 @@ private fun PlaylistsList(
         playlists: List<PlaylistEntity>,
         playlistCovers: StateFlow<Map<Long, List<String>>>,
         query: String,
+        gallery: Boolean,
+        columns: Int,
         onClick: (PlaylistEntity) -> Unit,
         onCreate: (String) -> Unit,
 ) {
@@ -773,7 +777,34 @@ private fun PlaylistsList(
                 }
             }
         }
-        LazyColumn(
+        if (gallery) {
+            LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    contentPadding =
+                            PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxSize(),
+            ) {
+                items(playlists, key = { it.id }, contentType = { "playlist" }) { playlist ->
+                    Column(modifier = Modifier.animateItem().clickable { onClick(playlist) }) {
+                        CoverMosaic(
+                                covers = covers[playlist.id].orEmpty(),
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                shape = RoundedCornerShape(20.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                                text = highlightMatch(playlist.name, query, colors.accent),
+                                style = text.listTitle17,
+                                color = colors.text,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        } else LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 96.dp),
         ) {
