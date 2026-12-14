@@ -65,6 +65,7 @@ constructor(
         private val client: FreeboxClient,
         private val reachability: FreeboxReachability,
         private val scanner: FreeboxLibraryScanner,
+        private val playlistImporter: PlaylistImporter,
         private val artCache: FreeboxArtCache,
         private val songDao: SongDao,
         private val prefs: AppPreferences,
@@ -169,6 +170,11 @@ constructor(
             try {
                 val outcome = scanner.scan(root, requireLan = requireLan)
                 log("scan of ${root.url} (requireLan=$requireLan): ${outcome.status}")
+                if (outcome.status == ScanStatus.COMPLETE || outcome.status == ScanStatus.PARTIAL) {
+                    // Playlist files of the music folder, once the songs they point to are indexed.
+                    val playlists = playlistImporter.run(root, requireLan)
+                    log("playlists: $playlists")
+                }
                 if (outcome.status == ScanStatus.COMPLETE) {
                     lock.withLock {
                         // A purge for another folder may have run meanwhile.

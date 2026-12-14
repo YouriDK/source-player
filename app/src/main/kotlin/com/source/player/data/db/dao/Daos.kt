@@ -252,6 +252,29 @@ interface PlaylistDao {
   @Query("DELETE FROM playlists WHERE source = :source")
   suspend fun deletePlaylistsBySource(source: String)
 
+  /** Playlists imported from a file, for [source]. */
+  @Query("SELECT * FROM playlists WHERE source = :source AND importPath IS NOT NULL")
+  suspend fun getImported(source: String): List<PlaylistEntity>
+
+  /** Replaces the whole content of [playlistId] by [songIds], in this order. */
+  @Transaction
+  suspend fun replaceSongs(playlistId: Long, songIds: List<Long>) {
+    deleteEntriesOf(playlistId)
+    if (songIds.isNotEmpty()) {
+      addSongsToPlaylist(songIds.mapIndexed { i, id -> PlaylistSongEntity(playlistId, id, i) })
+    }
+  }
+
+  @Query("DELETE FROM playlist_songs WHERE playlistId = :playlistId")
+  suspend fun deleteEntriesOf(playlistId: Long)
+
+  /** Drops a playlist and its entries. */
+  @Transaction
+  suspend fun deleteWithEntries(playlist: PlaylistEntity) {
+    deleteEntriesOf(playlist.id)
+    delete(playlist)
+  }
+
   @Query("SELECT * FROM playlists WHERE id = :id LIMIT 1")
   suspend fun getById(id: Long): PlaylistEntity?
 

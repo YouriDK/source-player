@@ -80,6 +80,13 @@ data class PlaylistEntity(
         val name: String,
         val createdAt: Long = System.currentTimeMillis(),
         @ColumnInfo(defaultValue = SOURCE_LOCAL) val source: String = SOURCE_LOCAL,
+        /**
+         * Url of the `.m3u` / `.m3u8` file this playlist was imported from (Stream mode,
+         * `Playlists` folder of the music folder), null for a playlist created in the app.
+         */
+        val importPath: String? = null,
+        /** Size and mtime of [importPath] at the last complete import; 0 = import again. */
+        @ColumnInfo(defaultValue = "0") val importStamp: Long = 0,
 )
 
 @Entity(

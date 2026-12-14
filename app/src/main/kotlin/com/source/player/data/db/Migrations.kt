@@ -26,3 +26,18 @@ val MIGRATION_2_3 =
                         )
                 }
         }
+
+/**
+ * v3 → v4: playlists imported from `.m3u` files of the music folder (Stream mode) remember
+ * their file ([importPath]) and its last imported state ([importStamp]). Existing playlists
+ * were made in the app: null / 0.
+ */
+val MIGRATION_3_4 =
+        object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE `playlists` ADD COLUMN `importPath` TEXT")
+                        db.execSQL(
+                                "ALTER TABLE `playlists` ADD COLUMN `importStamp` INTEGER NOT NULL DEFAULT 0"
+                        )
+                }
+        }
