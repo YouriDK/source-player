@@ -32,26 +32,29 @@ import com.source.player.data.preferences.LibraryMode
 import com.source.player.ui.components.openMusicFolderPicker
 import com.source.player.service.AudioOutputDevice
 import com.source.player.service.DeviceCategory
-import com.source.player.ui.icons.HugeIcons
-import com.source.player.ui.theme.accentForHue
+import com.source.player.ui.icons.AppIcons
+import com.source.player.ui.theme.HUE_BLUE
+import com.source.player.ui.theme.HUE_GOLD
+import com.source.player.ui.theme.HUE_PEACH
+import com.source.player.ui.theme.HUE_TEAL
+import com.source.player.ui.theme.accentNameFor
+import com.source.player.ui.theme.accentPaletteFor
+import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.viewmodel.AudioOutputViewModel
 import com.source.player.ui.viewmodel.FreeboxPairingState
 import com.source.player.ui.viewmodel.FreeboxStatusUi
 import com.source.player.ui.viewmodel.LastFmLoginState
 import com.source.player.ui.viewmodel.SettingsViewModel
 
-/** Vinyl hue presets: Amber / Rust / Terracotta / Moss / Slate Blue / Plum / Rose. */
+/** Accent presets: the hue stored for each (see accentPaletteFor). */
 private data class HuePreset(val label: String, val hue: Float)
 
-private val VinylHuePresets =
+private val AccentPresets =
         listOf(
-                HuePreset("Amber", 60f),
-                HuePreset("Rust", 30f),
-                HuePreset("Terracotta", 15f),
-                HuePreset("Moss", 140f),
-                HuePreset("Slate Blue", 220f),
-                HuePreset("Plum", 290f),
-                HuePreset("Rose", 350f),
+                HuePreset("Teal", HUE_TEAL),
+                HuePreset("Peach", HUE_PEACH),
+                HuePreset("Blue", HUE_BLUE),
+                HuePreset("Gold", HUE_GOLD),
         )
 
 @Composable
@@ -131,7 +134,7 @@ fun SettingsScreen(
     SettingsSection("Root") {
       SettingsItem(
               "Home server",
-              HugeIcons.Cloud,
+              AppIcons.Cloud,
               subtitle =
                       if (!freeboxPaired) "Pair with your home server"
                       else {
@@ -153,7 +156,7 @@ fun SettingsScreen(
         )
         SettingsItem(
                 "Clear cover cache",
-                HugeIcons.Image,
+                AppIcons.Image,
                 subtitle =
                         if (freeboxArtCacheSize > 0) formatBytes(freeboxArtCacheSize)
                         else "Empty",
@@ -193,49 +196,56 @@ fun SettingsScreen(
     }
 
     SettingsSection("Appearance") {
-      SettingsSwitch("Dark Mode", HugeIcons.DarkMode, isDark) { vm.setDarkMode(it) }
+      SettingsSwitch("Dark mode", AppIcons.DarkMode, isDark) { vm.setDarkMode(it) }
       SettingsItem(
-              "Accent Color",
-              HugeIcons.Palette,
+              "Accent color",
+              AppIcons.Palette,
               subtitle =
-                      VinylHuePresets.firstOrNull { kotlin.math.abs(it.hue - accentHue) < 0.5f }
-                              ?.label
-                              ?: "Custom hue ${accentHue.toInt()}\u00B0",
+                      accentNameFor(accentHue) ?: "Custom hue ${accentHue.toInt()}\u00B0",
       ) { showColorPicker = true }
     }
 
     SettingsSection("Playback") {
-      SettingsSwitch("Gapless Playback", HugeIcons.Equalizer, gapless) { vm.setGapless(it) }
-      SettingsSwitch("Audio Ducking", HugeIcons.VolumeLow, ducking) { vm.setAudioDucking(it) }
-      SettingsSwitch("Restore last state", HugeIcons.Restart, restore) {
+      SettingsSwitch("Gapless playback", AppIcons.Equalizer, gapless) { vm.setGapless(it) }
+      SettingsSwitch("Audio ducking", AppIcons.VolumeLow, ducking) { vm.setAudioDucking(it) }
+      SettingsSwitch("Restore last state", AppIcons.Restart, restore) {
         vm.setRestoreState(it)
       }
       SettingsItem(
-              "Audio Output",
-              HugeIcons.Speaker,
-              subtitle = activeAudioDevice?.name ?: "System Default",
+              "Audio output",
+              AppIcons.Speaker,
+              subtitle = activeAudioDevice?.name ?: "System default",
       ) { showAudioOutput = true }
     }
 
     SettingsSection("Library & UX") {
-      SettingsSwitch("Remember Last Tab", HugeIcons.Bookmark, rememberTab) {
+      SettingsSwitch("Remember last tab", AppIcons.Bookmark, rememberTab) {
         vm.setRememberLastTab(it)
       }
       SettingsItem(
-              "Scan Library",
-              HugeIcons.Refresh,
+              "Scan library",
+              AppIcons.Refresh,
               subtitle = scanProgress ?: "Tap to rescan your music library",
       ) { if (scanProgress == null) vm.scanLibrary() }
     }
 
     SettingsSection("Last.fm") {
-      SettingsSwitch("Scrobbling", HugeIcons.Radio, scrobble) { vm.setScrobbling(it) }
+      SettingsSwitch("Scrobbling", AppIcons.Radio, scrobble) { vm.setScrobbling(it) }
       SettingsItem(
               "Account",
-              HugeIcons.Account,
+              AppIcons.Account,
               subtitle = if (!lastFmUser.isNullOrBlank()) "@$lastFmUser" else "Connect Last.fm",
       ) { showLastFmModal = true }
-      SettingsItem("Image Download", HugeIcons.Image, subtitle = artPolicy) {
+      SettingsItem(
+              "Image download",
+              AppIcons.Image,
+              subtitle =
+                      when (artPolicy) {
+                        "NEVER" -> "Never"
+                        "WIFI" -> "Wi-Fi only"
+                        else -> "Always"
+                      },
+      ) {
         val next =
                 when (artPolicy) {
                   "NEVER" -> "WIFI"
@@ -350,20 +360,37 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-  Column {
+  Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
     Text(
             text = title,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 8.dp),
     )
-    content()
-    HorizontalDivider(
-            Modifier.padding(horizontal = 16.dp),
-            color = MaterialTheme.colorScheme.outline.copy(0.3f),
-            thickness = 0.5.dp
+    Column(
+            Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.sourceColors.surface),
+            content = content,
     )
-    Spacer(Modifier.height(4.dp))
+  }
+}
+
+/** 40dp rounded-square badge: container colour, primary-tone icon. */
+@Composable
+internal fun SettingsIconBadge(icon: ImageVector, description: String?) {
+  Box(
+          Modifier.size(40.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(MaterialTheme.colorScheme.primaryContainer),
+          contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+            icon,
+            description,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(22.dp),
+    )
   }
 }
 
@@ -376,9 +403,9 @@ fun SettingsSwitch(
 ) {
   ListItem(
           headlineContent = { Text(title, style = MaterialTheme.typography.bodyLarge) },
-          leadingContent = { Icon(icon, title, tint = MaterialTheme.colorScheme.primary) },
+          leadingContent = { SettingsIconBadge(icon, title) },
           trailingContent = { Switch(checked = checked, onCheckedChange = onToggle) },
-          colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
 }
 
@@ -396,20 +423,20 @@ fun SettingsItem(title: String, icon: ImageVector, subtitle: String? = null, onC
                       )
                     }
                   },
-          leadingContent = { Icon(icon, title, tint = MaterialTheme.colorScheme.primary) },
+          leadingContent = { SettingsIconBadge(icon, title) },
           trailingContent = {
             Icon(
-                    HugeIcons.ChevronRight,
+                    AppIcons.ChevronRight,
                     null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
           },
           modifier = Modifier.clickable(onClick = onClick),
-          colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
 }
 
-// ---- Accent Hue Bottom Sheet (Vinyl) ----
+// ---- Accent Hue Bottom Sheet ----
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -436,13 +463,13 @@ fun AccentHueSheet(
 
       // Preset row
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        VinylHuePresets.forEach { preset ->
+        AccentPresets.forEach { preset ->
           val selected = kotlin.math.abs(preset.hue - currentHue) < 0.5f
           Box(
                   modifier =
                           Modifier.size(40.dp)
                                   .clip(CircleShape)
-                                  .background(accentForHue(preset.hue))
+                                  .background(accentPaletteFor(preset.hue, true).primary)
                                   .clickable { onHueChanged(preset.hue) }
                                   .then(
                                           if (selected)
@@ -460,9 +487,9 @@ fun AccentHueSheet(
           ) {
             if (selected) {
               Icon(
-                      HugeIcons.Check,
+                      AppIcons.Check,
                       null,
-                      tint = Color.White,
+                      tint = Color(0xFF00201C),
                       modifier = Modifier.size(18.dp),
               )
             }
@@ -483,8 +510,8 @@ fun AccentHueSheet(
               valueRange = 0f..360f,
               colors =
                       SliderDefaults.colors(
-                              thumbColor = accentForHue(currentHue),
-                              activeTrackColor = accentForHue(currentHue),
+                              thumbColor = MaterialTheme.colorScheme.primary,
+                              activeTrackColor = MaterialTheme.colorScheme.primary,
                       ),
       )
       Spacer(Modifier.height(12.dp))
@@ -513,7 +540,7 @@ fun LastFmLoginModal(
 
   AlertDialog(
           onDismissRequest = { if (!isLoading) onDismiss() },
-          title = { Text("Last.fm Account") },
+          title = { Text("Last.fm account") },
           text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
               if (isConnected) {
@@ -616,7 +643,7 @@ private fun <T> SegmentedChoiceItem(
               }
             }
           },
-          colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
 }
 
@@ -639,7 +666,7 @@ private fun LibraryModeItem(mode: LibraryMode, onChange: (LibraryMode) -> Unit) 
             )
           },
           leadingContent = {
-            Icon(HugeIcons.Library, "Library mode", tint = MaterialTheme.colorScheme.primary)
+            SettingsIconBadge(AppIcons.Library, "Library mode")
           },
           trailingContent = {
             SingleChoiceSegmentedButtonRow {
@@ -660,7 +687,7 @@ private fun LibraryModeItem(mode: LibraryMode, onChange: (LibraryMode) -> Unit) 
               }
             }
           },
-          colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
 }
 
@@ -677,13 +704,13 @@ private fun MusicFolderItem(displayPath: String?, onChange: () -> Unit) {
             )
           },
           leadingContent = {
-            Icon(HugeIcons.Folder, "Music folder", tint = MaterialTheme.colorScheme.primary)
+            SettingsIconBadge(AppIcons.Folder, "Music folder")
           },
           trailingContent = {
             TextButton(onClick = onChange) { Text(if (displayPath == null) "Choose" else "Change") }
           },
           modifier = Modifier.clickable(onClick = onChange),
-          colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
 }
 
@@ -923,7 +950,7 @@ fun AudioOutputSheet(
               verticalAlignment = Alignment.CenterVertically,
       ) {
         Column {
-          Text("Audio Output", style = MaterialTheme.typography.titleLarge)
+          Text("Audio output", style = MaterialTheme.typography.titleLarge)
           Spacer(Modifier.height(4.dp))
           Text(
                   if (isScanning) "Scanning for devices…"
@@ -941,7 +968,7 @@ fun AudioOutputSheet(
             )
           } else {
             Icon(
-                    HugeIcons.Refresh,
+                    AppIcons.Refresh,
                     contentDescription = "Scan for devices",
                     tint = MaterialTheme.colorScheme.primary,
             )
@@ -1001,7 +1028,7 @@ fun AudioOutputSheet(
                     trailingContent = {
                       if (isActive) {
                         Icon(
-                                HugeIcons.Check,
+                                AppIcons.Check,
                                 contentDescription = "Active",
                                 tint = MaterialTheme.colorScheme.primary,
                         )
@@ -1065,11 +1092,11 @@ private fun deviceSubtitle(device: AudioOutputDevice): String {
 @Composable
 private fun deviceIcon(category: DeviceCategory): ImageVector =
         when (category) {
-          DeviceCategory.BUILTIN -> HugeIcons.Phone
-          DeviceCategory.WIRED -> HugeIcons.Headphones
-          DeviceCategory.BLUETOOTH -> HugeIcons.Bluetooth
-          DeviceCategory.WIFI -> HugeIcons.Wifi
-          DeviceCategory.USB -> HugeIcons.Usb
-          DeviceCategory.HDMI -> HugeIcons.Tv
-          DeviceCategory.OTHER -> HugeIcons.SpeakerGroup
+          DeviceCategory.BUILTIN -> AppIcons.Phone
+          DeviceCategory.WIRED -> AppIcons.Headphones
+          DeviceCategory.BLUETOOTH -> AppIcons.Bluetooth
+          DeviceCategory.WIFI -> AppIcons.Wifi
+          DeviceCategory.USB -> AppIcons.Usb
+          DeviceCategory.HDMI -> AppIcons.Tv
+          DeviceCategory.OTHER -> AppIcons.SpeakerGroup
         }

@@ -2,41 +2,58 @@ package com.source.player.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ── Vinyl palette (dark, default) ──────────────────────────────────────────
-// Warm graphite, almost-black with amber undertone. All tokens computed once
-// from the design-handoff OKLCH specs.
-val VinylBg       = oklchToColor(0.145f, 0.008f,  60f)
-val VinylSurface  = oklchToColor(0.185f, 0.010f,  60f)
-val VinylSurface2 = oklchToColor(0.225f, 0.012f,  60f)
-val VinylHair     = oklchToColor(0.280f, 0.012f,  60f)
-val VinylText     = oklchToColor(0.965f, 0.005f,  80f)
-val VinylTextDim  = oklchToColor(0.780f, 0.010f,  70f)
-val VinylTextMute = oklchToColor(0.580f, 0.012f,  70f)
+// ── Dark palette (default) — cool blue-grey surfaces ───────────────────────
+val SurfaceBg       = Color(0xFF101418)
+val SurfaceBase     = Color(0xFF161B20)
+val SurfaceHigh     = Color(0xFF1D2329)
+val OutlineDark     = Color(0xFF40484C)
+val TextDark        = Color(0xFFE0E3E8)
+val TextDimDark     = Color(0xFFC1C7CE)
+val TextMuteDark    = Color(0xFF8B9297)
 
-// ── Vinyl palette (light) — warm paper, ink ────────────────────────────────
-val VinylBgLight       = oklchToColor(0.970f, 0.008f, 80f)
-val VinylSurfaceLight  = oklchToColor(0.945f, 0.010f, 75f)
-val VinylSurface2Light = oklchToColor(0.920f, 0.012f, 75f)
-val VinylHairLight     = oklchToColor(0.870f, 0.012f, 75f)
-val VinylTextLight     = oklchToColor(0.200f, 0.012f, 60f)
-val VinylTextDimLight  = oklchToColor(0.420f, 0.012f, 65f)
-val VinylTextMuteLight = oklchToColor(0.580f, 0.012f, 70f)
+// ── Light palette — same tonal spirit ──────────────────────────────────────
+val SurfaceBgLight       = Color(0xFFF6F9FC)
+val SurfaceBaseLight     = Color(0xFFECF0F4)
+val SurfaceHighLight     = Color(0xFFE1E6EB)
+val OutlineLight         = Color(0xFFC0C8CD)
+val TextLight            = Color(0xFF181C20)
+val TextDimLight         = Color(0xFF40484C)
+val TextMuteLight        = Color(0xFF70787D)
 
 // ── Utility ────────────────────────────────────────────────────────────────
-val ErrorRed    = Color(0xFFFF4D4D)
+val ErrorRed     = Color(0xFFFFB4AB)
+val ErrorRedLight = Color(0xFFBA1A1A)
 val SuccessGreen = Color(0xFF2ECC71)
 
-// ── Legacy aliases (kept so unmigrated screens keep compiling) ─────────────
-// Each legacy token resolves to its Vinyl equivalent. Gradually removed as
-// screens are rewritten in later phases.
-val SourceBlue      = accentForHue(60f)            // default Amber hue
-val SourceBlueDim   = accentForHue(60f, dark = false)
-val SourceBlueLight = accentForHue(60f)
-val Surface       = VinylBg
-val SurfaceCard   = VinylSurface
-val SurfaceSheet  = VinylSurface2
-val SurfaceNavBar = VinylBg
-val OnSurface     = VinylText
-val OnSurfaceMid  = VinylTextDim
-val OnSurfaceLow  = VinylTextMute
-val Divider       = VinylHair
+// ── Accent palettes ────────────────────────────────────────────────────────
+/** One accent family: primary + its tonal containers. */
+class AccentPalette(
+        val primary: Color,
+        val onPrimary: Color,
+        val container: Color,
+        val containerLow: Color,
+        val onContainer: Color,
+)
+
+private fun c(argb: Long) = Color(argb)
+
+val AccentTeal = c(0xFF7FD8C9)
+val AccentPeach = c(0xFFFFB59B)
+val AccentBlue = c(0xFFB4C5FF)
+val AccentGold = c(0xFFE2C46A)
+
+val DarkAccents: List<AccentPalette> =
+        listOf(
+                AccentPalette(AccentTeal, c(0xFF00201C), c(0xFF2C4A45), c(0xFF1F3A36), c(0xFFA8F0E3)),
+                AccentPalette(AccentPeach, c(0xFF3A0B00), c(0xFF5A3426), c(0xFF45281D), c(0xFFFFDBCE)),
+                AccentPalette(AccentBlue, c(0xFF00227C), c(0xFF2F4378), c(0xFF222F57), c(0xFFDCE2FF)),
+                AccentPalette(AccentGold, c(0xFF3B2F00), c(0xFF514416), c(0xFF3C3211), c(0xFFFFE08B)),
+        )
+
+val LightAccents: List<AccentPalette> =
+        listOf(
+                AccentPalette(c(0xFF006B5F), Color.White, c(0xFFB5EEE3), c(0xFFD2F5EE), c(0xFF00201C)),
+                AccentPalette(c(0xFF8F4C33), Color.White, c(0xFFFFDBCE), c(0xFFFFEAE2), c(0xFF3A0B00)),
+                AccentPalette(c(0xFF3F5BA9), Color.White, c(0xFFDCE2FF), c(0xFFEBEEFF), c(0xFF00164E)),
+                AccentPalette(c(0xFF735C00), Color.White, c(0xFFFFE08B), c(0xFFFFEDB8), c(0xFF241A00)),
+        )

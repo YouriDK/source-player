@@ -59,16 +59,16 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.source.player.data.db.entity.*
 import com.source.player.data.preferences.LibraryLayout
-import com.source.player.ui.components.Hairline
 import com.source.player.ui.components.StreamStatusBanner
 import com.source.player.ui.components.openFoldersTab
 import com.source.player.ui.components.openMusicFolderPicker
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
+import com.source.player.ui.components.MetaText
+import com.source.player.ui.components.CardRow
+import com.source.player.ui.components.CoverBox
+import com.source.player.ui.components.CoverMosaic
 import com.source.player.ui.components.PillTab
 import com.source.player.ui.components.SectionKicker
-import com.source.player.ui.components.VerticalHairline
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.navigation.Routes
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
@@ -77,6 +77,7 @@ import com.source.player.ui.viewmodel.LibraryTab
 import com.source.player.ui.viewmodel.LibraryViewModel
 import com.source.player.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -213,13 +214,12 @@ fun LibraryScreen(
                     )
                 }
             }
-            Hairline(modifier = Modifier.graphicsLayer { alpha = chromeAlpha.value })
 
             // Body ----------------------------------------------------
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
                     LibraryTab.Songs ->
-                            VinylSongsList(
+                            SongsList(
                                     songs = filteredSongs,
                                     query = query,
                                     layout = layouts.songs,
@@ -232,7 +232,7 @@ fun LibraryScreen(
                                     onMore = { selectedSong = it },
                             )
                     LibraryTab.Albums ->
-                            VinylAlbumsGrid(
+                            AlbumsGrid(
                                     albums = filteredAlbums,
                                     query = query,
                                     layout = layouts.albums,
@@ -242,7 +242,7 @@ fun LibraryScreen(
                                     },
                             )
                     LibraryTab.Artists ->
-                            VinylArtistsList(
+                            ArtistsList(
                                     artists = filteredArtists,
                                     query = query,
                                     layout = layouts.artists,
@@ -255,8 +255,9 @@ fun LibraryScreen(
                                     },
                             )
                     LibraryTab.Playlists ->
-                            VinylPlaylistsList(
+                            PlaylistsList(
                                     playlists = filteredPlaylists,
+                                    playlistCovers = vm.playlistCovers,
                                     query = query,
                                     onCreate = { vm.createPlaylist(it) },
                                     onClick = {
@@ -264,7 +265,7 @@ fun LibraryScreen(
                                     },
                             )
                     LibraryTab.Genres ->
-                            VinylGenresList(genres = filteredGenres, query = query)
+                            GenresList(genres = filteredGenres, query = query)
                 }
             }
         }
@@ -285,7 +286,7 @@ fun LibraryScreen(
                                         start = 12.dp,
                                         end = 12.dp,
                                         top = 12.dp,
-                                        bottom = if (miniPlayerVisible) 78.dp else 12.dp,
+                                        bottom = if (miniPlayerVisible) 96.dp else 12.dp,
                                 )
                                 .imePadding(),
         )
@@ -327,10 +328,9 @@ private fun LibraryCountLabel(
                         }
                 "$visibleCount / $total"
             } else "A–Z"
-    MonoText(
+    MetaText(
             text = counter,
-            color = colors.textMute,
-            size = MonoSize.S10,
+            color = colors.textMute
     )
 }
 
@@ -361,7 +361,7 @@ private fun placeholderFor(tab: LibraryTab): String =
 
 // ── Songs: play-all / shuffle-all + 22px serif rows ───────────────────────
 @Composable
-private fun VinylSongsList(
+private fun SongsList(
         songs: List<SongEntity>,
         query: String,
         layout: LibraryLayout,
@@ -384,12 +384,12 @@ private fun VinylSongsList(
                         onClick = onPlayAll,
                         shape = RoundedCornerShape(100.dp),
                         modifier = Modifier.weight(1f),
-                ) { Text("Play all", style = text.pillLabel12) }
+                ) { Text("Play all", style = text.pillLabel13) }
                 FilledTonalButton(
                         onClick = onShuffleAll,
                         shape = RoundedCornerShape(100.dp),
                         modifier = Modifier.weight(1f),
-                ) { Text("Shuffle", style = text.pillLabel12) }
+                ) { Text("Shuffle", style = text.pillLabel13) }
             }
         }
         if (songs.isEmpty() && query.isNotBlank()) {
@@ -410,51 +410,41 @@ private fun VinylSongsList(
                 // animateItem: rows fade and slide into place when the list changes —
                 // search filtering, a rescan adding tracks. Handled by the lazy layout
                 // itself, so it costs nothing while the list is static.
-                Hairline(modifier = Modifier.animateItem().padding(horizontal = 24.dp))
                 Row(
                         modifier =
                                 Modifier.animateItem()
                                         .fillMaxWidth()
                                         .clickable { onSongClick(i) }
-                                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AsyncImage(
-                            model = song.albumArtUri,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier =
-                                    Modifier.size(48.dp)
-                                            .clip(RoundedCornerShape(2.dp))
-                                            .background(colors.surface2),
-                    )
+                    CoverBox(model = song.albumArtUri, modifier = Modifier.size(56.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                                 text = highlightMatch(song.title, query, colors.accent),
-                                style = text.trackTitle22,
+                                style = text.listTitle17,
                                 color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                                 text = highlightMatch(song.artist, query, colors.accent),
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 color = colors.textDim,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    MonoText(
+                    MetaText(
                             text = formatDuration(song.duration),
-                            color = colors.textMute,
-                            size = MonoSize.S10,
+                            color = colors.textMute
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                             text = "…",
-                            style = text.trackTitle22,
+                            style = text.listTitle17,
                             color = colors.textMute,
                             modifier = Modifier.clickable { onMore(song) }.padding(horizontal = 6.dp),
                     )
@@ -467,7 +457,7 @@ private fun VinylSongsList(
 
 // ── Albums grid: 2-col, 2px radius, italic 18 title ───────────────────────
 @Composable
-private fun VinylAlbumsGrid(
+private fun AlbumsGrid(
         albums: List<AlbumEntity>,
         query: String,
         layout: LibraryLayout,
@@ -493,27 +483,24 @@ private fun VinylAlbumsGrid(
     ) {
         items(albums, key = { it.id }, contentType = { "album" }) { album ->
             Column(modifier = Modifier.animateItem().clickable { onClick(album) }) {
-                AsyncImage(
+                CoverBox(
                         model = album.artUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                                Modifier.fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(colors.surface2),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        shape = RoundedCornerShape(20.dp),
+                        icon = AppIcons.Album,
+                        iconSize = 40.dp,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                         text = highlightMatch(album.title, query, colors.accent),
-                        style = text.rotationTitle18,
+                        style = text.listTitle17,
                         color = colors.text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                         text = album.artist,
-                        style = text.metaSmall115,
+                        style = text.meta13,
                         color = colors.textDim,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -525,7 +512,7 @@ private fun VinylAlbumsGrid(
 
 // ── Artists: 64px accent italic jump letters + A-Z rail w/ flash ──────────
 @Composable
-private fun VinylArtistsList(
+private fun ArtistsList(
         artists: List<ArtistEntity>,
         query: String,
         layout: LibraryLayout,
@@ -599,7 +586,7 @@ private fun VinylArtistsList(
                             )
                     Text(
                             text = thisLetter.toString(),
-                            style = text.libraryLetter64,
+                            style = MaterialTheme.typography.titleLarge,
                             color =
                                     if (query.isBlank() || flashing) colors.accent
                                     else colors.textMute,
@@ -609,20 +596,30 @@ private fun VinylArtistsList(
                                             .padding(start = 24.dp, top = 14.dp, bottom = 2.dp),
                     )
                 }
-                Row(
-                        modifier =
-                                Modifier.fillMaxWidth()
-                                        .clickable { onClick(artist) }
-                                        .padding(
-                                                horizontal = 24.dp,
-                                                vertical = if (detailed) 22.dp else 12.dp,
-                                        ),
-                        verticalAlignment = Alignment.CenterVertically,
+                CardRow(
+                        modifier = Modifier.padding(vertical = if (detailed) 4.dp else 0.dp),
+                        onClick = { onClick(artist) },
                 ) {
+                    Box(
+                            modifier =
+                                    Modifier.size(48.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(colors.accentContainer),
+                            contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                                text =
+                                        artist.name.firstOrNull()?.uppercaseChar()?.toString()
+                                                ?: "#",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onAccentContainer,
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                                 text = highlightMatch(artist.name, query, colors.accent),
-                                style = text.trackTitle22,
+                                style = text.listTitle17,
                                 color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -631,29 +628,24 @@ private fun VinylArtistsList(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                     text = "${artist.albumCount} albums",
-                                    style = text.metaSmall115,
+                                    style = text.meta13,
                                     color = colors.textDim,
                             )
                             Text(
                                     text = "${artist.songCount} songs",
-                                    style = text.metaSmall115,
+                                    style = text.meta13,
                                     color = colors.textDim,
                             )
                         } else {
                             Text(
                                     text = "${artist.albumCount} albums · ${artist.songCount} songs",
-                                    style = text.metaSmall115,
+                                    style = text.meta13,
                                     color = colors.textDim,
                             )
                         }
                     }
-                    Text(
-                            text = "→",
-                            style = text.trackTitle22,
-                            color = colors.textMute,
-                    )
+                    Icon(AppIcons.ChevronRight, contentDescription = null, tint = colors.textMute)
                 }
-                Hairline(modifier = Modifier.padding(horizontal = 24.dp))
             }
         }
 
@@ -668,7 +660,6 @@ private fun VinylArtistsList(
             val bottomPadPx = with(density) { 20.dp.toPx() }
             var columnHeightPx by remember { mutableStateOf(0) }
 
-            VerticalHairline(modifier = Modifier.graphicsLayer { alpha = railAlpha() })
             Column(
                     modifier =
                             Modifier.width(28.dp)
@@ -724,7 +715,7 @@ private fun VinylArtistsList(
 }
 
 // One A-Z rail label. Reads the scroll-derived active letter here so scroll
-// updates recompose only these labels, not VinylArtistsList.
+// updates recompose only these labels, not ArtistsList.
 @Composable
 private fun RailLetter(letter: Char, activeLetter: State<Char?>) {
     val colors = MaterialTheme.sourceColors
@@ -733,7 +724,7 @@ private fun RailLetter(letter: Char, activeLetter: State<Char?>) {
     Box {
         Text(
                 text = letter.toString(),
-                style = text.kickerMono10,
+                style = MaterialTheme.typography.labelSmall,
                 color = if (active) colors.accent else colors.textMute,
         )
     }
@@ -741,8 +732,9 @@ private fun RailLetter(letter: Char, activeLetter: State<Char?>) {
 
 // ── Playlists ─────────────────────────────────────────────────────────────
 @Composable
-private fun VinylPlaylistsList(
+private fun PlaylistsList(
         playlists: List<PlaylistEntity>,
+        playlistCovers: StateFlow<Map<Long, List<String>>>,
         query: String,
         onClick: (PlaylistEntity) -> Unit,
         onCreate: (String) -> Unit,
@@ -750,6 +742,7 @@ private fun VinylPlaylistsList(
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
 
+    val covers by playlistCovers.collectAsStateWithLifecycle()
     var showDialog by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
 
@@ -767,16 +760,16 @@ private fun VinylPlaylistsList(
                     verticalAlignment = Alignment.CenterVertically,
             ) {
                 SectionKicker(
-                        label = "${playlists.size} Playlists",
+                        label = "${playlists.size} playlists",
                         color = colors.textMute,
                 )
                 FilledTonalButton(
                         onClick = { showDialog = true },
                         shape = RoundedCornerShape(100.dp),
                 ) {
-                    Icon(HugeIcons.Add, null)
+                    Icon(AppIcons.Add, null)
                     Spacer(Modifier.width(4.dp))
-                    Text("New", style = text.pillLabel12)
+                    Text("New", style = text.pillLabel13)
                 }
             }
         }
@@ -785,26 +778,24 @@ private fun VinylPlaylistsList(
                 contentPadding = PaddingValues(bottom = 96.dp),
         ) {
             itemsIndexed(playlists, key = { _, p -> p.id }) { _, playlist ->
-                Hairline(modifier = Modifier.animateItem().padding(horizontal = 24.dp))
-                Row(
-                        modifier =
-                                Modifier.animateItem()
-                                        .fillMaxWidth()
-                                        .clickable { onClick(playlist) }
-                                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                CardRow(
+                        modifier = Modifier.animateItem(),
+                        onClick = { onClick(playlist) },
                 ) {
+                    CoverMosaic(
+                            covers = covers[playlist.id].orEmpty(),
+                            modifier = Modifier.size(56.dp),
+                    )
+                    Spacer(Modifier.width(14.dp))
                     Text(
                             text = highlightMatch(playlist.name, query, colors.accent),
-                            style = text.trackTitle22,
+                            style = text.listTitle17,
                             color = colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                     )
-                    Text(
-                            text = "→",
-                            style = text.trackTitle22,
-                            color = colors.textMute,
-                    )
+                    Icon(AppIcons.ChevronRight, contentDescription = null, tint = colors.textMute)
                 }
             }
         }
@@ -838,7 +829,7 @@ private fun VinylPlaylistsList(
 
 // ── Genres ────────────────────────────────────────────────────────────────
 @Composable
-private fun VinylGenresList(genres: List<GenreEntity>, query: String) {
+private fun GenresList(genres: List<GenreEntity>, query: String) {
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
 
@@ -851,24 +842,16 @@ private fun VinylGenresList(genres: List<GenreEntity>, query: String) {
             contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         itemsIndexed(genres, key = { _, g -> g.id }) { _, genre ->
-            Hairline(modifier = Modifier.animateItem().padding(horizontal = 24.dp))
-            Row(
-                    modifier =
-                            Modifier.animateItem()
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-            ) {
+            CardRow(modifier = Modifier.animateItem()) {
                 Text(
                         text = highlightMatch(genre.name, query, colors.accent),
-                        style = text.trackTitle22,
+                        style = text.listTitle17,
                         color = colors.text,
                         modifier = Modifier.weight(1f),
                 )
-                MonoText(
+                MetaText(
                         text = "${genre.songCount} songs",
-                        color = colors.textMute,
-                        size = MonoSize.S10,
+                        color = colors.textMute
                 )
             }
         }
@@ -919,16 +902,16 @@ private fun FloatingSearchBar(
     val borderColor by
             animateColorAsState(
                     targetValue =
-                            if (focused || query.isNotEmpty()) colors.accent else colors.hair,
+                            if (focused || query.isNotEmpty()) colors.accent else Color.Transparent,
                     animationSpec = tween(200),
                     label = "searchBarBorder",
             )
 
     Row(
             modifier =
-                    modifier.clip(RoundedCornerShape(14.dp))
-                            .background(colors.surface.copy(alpha = 0.92f))
-                            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+                    modifier.clip(RoundedCornerShape(28.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, borderColor, RoundedCornerShape(28.dp))
                             .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -938,18 +921,17 @@ private fun FloatingSearchBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-                HugeIcons.Search,
+                AppIcons.Search,
                 contentDescription = null,
                 tint = if (focused || query.isNotEmpty()) colors.accent else colors.textDim,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(22.dp),
         )
         Box(modifier = Modifier.weight(1f)) {
             if (query.isEmpty() && !focused) {
                 Text(
                         text = placeholder,
                         style =
-                                text.rotationTitle18
-                                        .copy(fontSize = 20.sp),
+                                text.listTitle17,
                         color = colors.textMute,
                 )
             }
@@ -962,31 +944,24 @@ private fun FloatingSearchBar(
                                     .onFocusChanged { focused = it.isFocused },
                     singleLine = true,
                     textStyle =
-                            text.rotationTitle18.copy(
+                            text.listTitle17.copy(
                                     color = colors.text,
                             ),
                     cursorBrush = SolidColor(colors.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
         }
-        if (query.isEmpty()) {
-            MonoText(
-                    text = "⌘ K",
-                    color = colors.textMute,
-                    size = MonoSize.S95,
-            )
-        } else {
+        if (query.isNotEmpty()) {
             Box(
                     modifier =
                             Modifier.size(22.dp)
                                     .clip(CircleShape)
-                                    .background(colors.surface2)
-                                    .border(1.dp, colors.hair, CircleShape)
+                                    .background(colors.hair)
                                     .clickable { onClear() },
                     contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                        HugeIcons.Close,
+                        AppIcons.Close,
                         contentDescription = "Clear",
                         tint = colors.textDim,
                         modifier = Modifier.size(14.dp),
@@ -1019,7 +994,7 @@ fun SongsList(
         onMoreClick: ((SongEntity) -> Unit)? = null,
         modifier: Modifier = Modifier,
 ) {
-    VinylSongsList(
+    SongsList(
             songs = songs,
             query = "",
             layout = LibraryLayout.LIST,

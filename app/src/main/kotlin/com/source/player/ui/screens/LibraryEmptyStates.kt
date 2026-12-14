@@ -31,7 +31,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.source.player.ui.components.BrowserEmptyState
 import com.source.player.ui.components.ChooseMusicFolderState
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 
@@ -120,7 +120,7 @@ fun LibraryEmptyBody(
         LibraryEmptyState.AudioPermission ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BrowserEmptyState(
-                            icon = HugeIcons.Lock,
+                            icon = AppIcons.Lock,
                             title = "Allow access to your music",
                             body = "Source needs permission to read your audio files.",
                             action = "Grant permission",
@@ -132,27 +132,27 @@ fun LibraryEmptyBody(
                         TextButton(onClick = { context.openAppSettings() }) {
                             Text(
                                     "Open app settings",
-                                    style = MaterialTheme.sourceText.pillLabel12,
+                                    style = MaterialTheme.sourceText.pillLabel13,
                                     color = MaterialTheme.sourceColors.accent,
                             )
                         }
                     }
                 }
         LibraryEmptyState.Scanning ->
-                ProgressEmptyState(HugeIcons.MusicNote, "Scanning your music", scanProgress)
+                ProgressEmptyState(AppIcons.MusicNote, "Scanning your music", scanProgress)
         LibraryEmptyState.NoLocalTracks ->
                 BrowserEmptyState(
-                        icon = HugeIcons.MusicNote,
+                        icon = AppIcons.MusicNote,
                         title = "No tracks yet",
                         body = "Scan this device to add the audio files it holds.",
                         action = "Scan library",
                         onAction = onScan,
                 )
         LibraryEmptyState.Indexing ->
-                ProgressEmptyState(HugeIcons.Cloud, "Indexing your music folder", indexingProgress)
+                ProgressEmptyState(AppIcons.Cloud, "Indexing your music folder", indexingProgress)
         LibraryEmptyState.NoStreamTracks ->
                 BrowserEmptyState(
-                        icon = HugeIcons.Cloud,
+                        icon = AppIcons.Cloud,
                         title = "No tracks yet",
                         body = "Tracks from your music folder show up here once indexed.",
                         action = "Browse your music folder",
@@ -184,7 +184,7 @@ private fun ProgressEmptyState(icon: ImageVector, title: String, progress: Strin
             Spacer(Modifier.height(12.dp))
             Text(
                     progress,
-                    style = text.metaSmall115,
+                    style = text.meta13,
                     color = colors.textMute,
                     textAlign = TextAlign.Center,
             )

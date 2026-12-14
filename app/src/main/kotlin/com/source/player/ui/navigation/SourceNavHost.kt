@@ -13,6 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -36,8 +39,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.screens.*
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
@@ -70,16 +72,16 @@ data class BottomNavItem(
         val selectedIcon: ImageVector = icon,
 )
 
-// Vinyl bottom nav — Search is merged into Library (see SEARCH_MERGE.md).
+// Bottom nav — Search is merged into Library (see SEARCH_MERGE.md).
 // Four tabs, so there is no true middle slot: Player sits second, the closest to the
 // centre, right next to Library where playback usually starts. The queue lives in a
 // sheet over the player, not in a tab.
 val bottomNavItems =
         listOf(
-                BottomNavItem(Routes.LIBRARY, "Library", HugeIcons.Library),
-                BottomNavItem(Routes.PLAYER, "Player", HugeIcons.MusicNote),
-                BottomNavItem(Routes.FOLDERS, "Folders", HugeIcons.Folder),
-                BottomNavItem(Routes.SETTINGS, "Settings", HugeIcons.Settings),
+                BottomNavItem(Routes.LIBRARY, "Library", AppIcons.Library),
+                BottomNavItem(Routes.PLAYER, "Player", AppIcons.MusicNote),
+                BottomNavItem(Routes.FOLDERS, "Folders", AppIcons.Folder),
+                BottomNavItem(Routes.SETTINGS, "Settings", AppIcons.Settings),
         )
 
 private val tabRoutes = bottomNavItems.map { it.route }.toSet()
@@ -209,13 +211,7 @@ fun SourceNavHost(
               contentAlignment = Alignment.BottomCenter,
       ) {
         MiniPlayerBar(
-                modifier =
-                        Modifier.padding(
-                                bottom =
-                                        WindowInsets.navigationBars
-                                                .asPaddingValues()
-                                                .calculateBottomPadding()
-                        ),
+                modifier = Modifier,
                 hidden = currentRoute == Routes.PLAYER,
                 onTap = { openTab(Routes.PLAYER) },
         )
@@ -252,58 +248,23 @@ fun NavController.navigateToTab(route: String) {
 @Composable
 private fun SourceBottomNav(currentRoute: String?, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.sourceColors
-    val text = MaterialTheme.sourceText
-    Column(Modifier.background(colors.bg)) {
-        Hairline()
-        Row(
-                modifier =
-                        Modifier.fillMaxWidth()
-                                .padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            bottomNavItems.forEach { item ->
-                val selected = currentRoute == item.route
-                // Selection eases in: the tint fades and the icon springs up a touch,
-                // so tab switches feel connected instead of instantaneous. Both values
-                // are animated State read inside graphicsLayer / as a colour, which
-                // keeps the work off the composition path.
-                val tint by
-                        animateColorAsState(
-                                targetValue = if (selected) colors.accent else colors.textMute,
-                                animationSpec = tween(200),
-                                label = "navTint-${item.route}",
-                        )
-                val iconScale =
-                        animateFloatAsState(
-                                targetValue = if (selected) 1.14f else 1f,
-                                animationSpec =
-                                        spring(
-                                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                label = "navScale-${item.route}",
-                        )
-                Column(
-                        modifier =
-                                Modifier.weight(1f)
-                                        .clickable { onSelect(item.route) }
-                                        .padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            tint = tint,
-                            modifier =
-                                    Modifier.size(22.dp).graphicsLayer {
-                                        scaleX = iconScale.value
-                                        scaleY = iconScale.value
-                                    },
-                    )
-                    Text(text = item.label, style = text.pillLabel12, color = tint)
-                }
-            }
+    NavigationBar(containerColor = colors.surface, contentColor = colors.text) {
+        bottomNavItems.forEach { item ->
+            val selected = currentRoute == item.route
+            NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(item.route) },
+                    icon = { Icon(imageVector = item.icon, contentDescription = item.label) },
+                    label = { Text(text = item.label, style = MaterialTheme.sourceText.pillLabel13) },
+                    colors =
+                            NavigationBarItemDefaults.colors(
+                                    selectedIconColor = colors.onAccentContainer,
+                                    selectedTextColor = colors.text,
+                                    indicatorColor = colors.accentContainer,
+                                    unselectedIconColor = colors.textMute,
+                                    unselectedTextColor = colors.textMute,
+                            ),
+            )
         }
-        Spacer(Modifier.navigationBarsPadding())
     }
 }

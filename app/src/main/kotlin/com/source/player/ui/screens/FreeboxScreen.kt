@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -39,13 +40,12 @@ import com.source.player.ui.components.BrowserTrackRow
 import com.source.player.ui.components.ConfirmTrashDialog
 import com.source.player.ui.components.FolderPickerSheet
 import com.source.player.ui.components.SelectionActionBar
-import com.source.player.ui.components.Hairline
 import com.source.player.ui.components.NewFolderDialog
 import com.source.player.ui.components.RenameDialog
 import com.source.player.ui.components.SectionKicker
 import com.source.player.ui.components.openMusicFolderPicker
 import com.source.player.ui.components.openSettingsTab
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 import com.source.player.ui.viewmodel.FreeboxBrowseMode
@@ -122,7 +122,7 @@ fun FreeboxScreen(
                             onClick = { if (!vm.goUp()) navController.popBackStack() },
                             modifier = Modifier.size(32.dp),
                     ) {
-                        Icon(HugeIcons.ArrowLeft, "Back", tint = colors.text)
+                        Icon(AppIcons.ArrowLeft, "Back", tint = colors.text)
                     }
                 }
                 Column(Modifier.weight(1f)) {
@@ -135,22 +135,16 @@ fun FreeboxScreen(
                     if (isPaired == true && !subtitle.isNullOrBlank()) {
                         Text(
                                 subtitle,
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 color = colors.textMute,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-                // New folder: only where the listing is known, so a clash shows while typing.
-                if (!picking && isPaired == true && entries is FreeboxUiState.Content) {
-                    IconButton(onClick = { namingFolder = true }, enabled = !busy) {
-                        Icon(HugeIcons.Add, "New folder", tint = colors.textDim)
-                    }
-                }
                 if (isPaired == true) {
                     IconButton(onClick = { vm.refresh() }) {
-                        Icon(HugeIcons.Refresh, "Refresh", tint = colors.textDim)
+                        Icon(AppIcons.Refresh, "Refresh", tint = colors.textDim)
                     }
                 }
             }
@@ -161,7 +155,7 @@ fun FreeboxScreen(
                 null -> CenteredProgress()
                 false ->
                         BrowserEmptyState(
-                                icon = HugeIcons.Cloud,
+                                icon = AppIcons.Cloud,
                                 title = "Connect your home server",
                                 body =
                                         "Pair Source with your home server to browse its disks and play your music.",
@@ -183,12 +177,12 @@ fun FreeboxScreen(
                             BreadcrumbChip(
                                     label = crumb.name,
                                     selected = isLast,
-                                    leading = if (index == 0) HugeIcons.Cloud else null,
+                                    leading = if (index == 0) AppIcons.Cloud else null,
                                     onClick = { if (!isLast) vm.navigateTo(index) },
                             )
                             if (!isLast) {
                                 Icon(
-                                        HugeIcons.ChevronRight,
+                                        AppIcons.ChevronRight,
                                         null,
                                         modifier = Modifier.size(14.dp),
                                         tint = colors.textMute,
@@ -197,7 +191,6 @@ fun FreeboxScreen(
                         }
                     }
 
-                    Hairline(modifier = Modifier.padding(horizontal = 24.dp))
 
                     // Picker: every screen but the disks can be chosen.
                     if (picking && currentFolder != null) {
@@ -208,14 +201,14 @@ fun FreeboxScreen(
                                 modifier =
                                         Modifier.fillMaxWidth()
                                                 .padding(horizontal = 24.dp, vertical = 14.dp),
-                        ) { Text("Choose this folder", style = text.pillLabel12) }
+                        ) { Text("Choose this folder", style = text.pillLabel13) }
                     }
 
                     when (val state = entries) {
                         FreeboxUiState.Loading -> CenteredProgress()
                         is FreeboxUiState.Error ->
                                 BrowserEmptyState(
-                                        icon = HugeIcons.FolderOff,
+                                        icon = AppIcons.FolderOff,
                                         title =
                                                 if (state.musicFolderMissing) "Music folder not found"
                                                 else "Can't open this folder",
@@ -223,7 +216,7 @@ fun FreeboxScreen(
                                         action =
                                                 when {
                                                     state.musicFolderMissing -> "Choose your music folder"
-                                                    state.needsPairing -> "Open Settings"
+                                                    state.needsPairing -> "Open settings"
                                                     state.retryable -> "Retry"
                                                     else -> null
                                                 },
@@ -263,6 +256,21 @@ fun FreeboxScreen(
                                 }
                     }
                 }
+            }
+        }
+
+        // New folder: only where the listing is known, so a clash shows while typing.
+        if (!picking && !selecting && isPaired == true && entries is FreeboxUiState.Content) {
+            FloatingActionButton(
+                    onClick = { if (!busy) namingFolder = true },
+                    modifier =
+                            Modifier.align(Alignment.BottomEnd)
+                                    .padding(end = 16.dp, bottom = 104.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = colors.accentContainer,
+                    contentColor = colors.onAccentContainer,
+            ) {
+                Icon(AppIcons.Add, "New folder")
             }
         }
 
@@ -328,15 +336,15 @@ fun FreeboxScreen(
             ) {
                 Text(
                         track.name,
-                        style = text.trackTitle22,
+                        style = text.listTitle17,
                         color = colors.text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(bottom = 8.dp),
                 )
                 ListItem(
-                        headlineContent = { Text("Play next", style = text.trackTitle22) },
-                        leadingContent = { Icon(HugeIcons.Next, null) },
+                        headlineContent = { Text("Play next", style = text.listTitle17) },
+                        leadingContent = { Icon(AppIcons.Next, null) },
                         modifier =
                                 Modifier.clickable {
                                     vm.playNext(track)
@@ -344,8 +352,8 @@ fun FreeboxScreen(
                                 },
                 )
                 ListItem(
-                        headlineContent = { Text("Add to queue", style = text.trackTitle22) },
-                        leadingContent = { Icon(HugeIcons.Queue, null) },
+                        headlineContent = { Text("Add to queue", style = text.listTitle17) },
+                        leadingContent = { Icon(AppIcons.Queue, null) },
                         modifier =
                                 Modifier.clickable {
                                     vm.addToQueue(track)
@@ -372,7 +380,7 @@ private fun FreeboxPickerListing(
 
     if (content.folders.isEmpty() && content.tracks.isEmpty() && suggestions.isEmpty()) {
         BrowserEmptyState(
-                icon = HugeIcons.FolderOff,
+                icon = AppIcons.FolderOff,
                 title = if (atRoot) "No disks found" else "Empty folder",
                 body = if (atRoot) "No disk is shared by your home server." else null,
         )
@@ -403,11 +411,8 @@ private fun FreeboxPickerListing(
                     TextButton(
                             onClick = { onChoose(folder) },
                             modifier = Modifier.padding(end = 12.dp),
-                    ) { Text("Choose", style = text.pillLabel12, color = colors.accent) }
+                    ) { Text("Choose", style = text.pillLabel13, color = colors.accent) }
                 }
-            }
-            item(key = "suggested-sep") {
-                Hairline(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             }
         }
 
@@ -415,7 +420,7 @@ private fun FreeboxPickerListing(
             item(key = "track-count") {
                 Text(
                         "${content.tracks.size} audio files in this folder",
-                        style = text.metaSmall115,
+                        style = text.meta13,
                         color = colors.textMute,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
@@ -423,7 +428,6 @@ private fun FreeboxPickerListing(
         }
 
         items(content.folders, key = { "d:" + it.url }) { folder ->
-            Hairline(modifier = Modifier.padding(horizontal = 24.dp))
             BrowserFolderRow(
                     name = folder.name,
                     meta = null,
@@ -454,7 +458,7 @@ private fun FreeboxListing(
 
     if (content.folders.isEmpty() && content.tracks.isEmpty()) {
         BrowserEmptyState(
-                icon = HugeIcons.MusicNote,
+                icon = AppIcons.MusicNote,
                 title = if (atRoot) "No disks found" else "No audio files here",
                 body = if (atRoot) "No disk is shared by your home server." else null,
         )
@@ -476,21 +480,20 @@ private fun FreeboxListing(
                             onClick = onPlayAll,
                             shape = RoundedCornerShape(100.dp),
                             modifier = Modifier.weight(1f),
-                    ) { Text("Play all", style = text.pillLabel12) }
+                    ) { Text("Play all", style = text.pillLabel13) }
                     FilledTonalButton(
                             onClick = onShuffle,
                             shape = RoundedCornerShape(100.dp),
                             modifier = Modifier.weight(1f),
-                    ) { Text("Shuffle", style = text.pillLabel12) }
+                    ) { Text("Shuffle", style = text.pillLabel13) }
                     IconButton(onClick = onQueueFolder) {
-                        Icon(HugeIcons.PlaylistAdd, "Add folder to queue", tint = colors.textDim)
+                        Icon(AppIcons.PlaylistAdd, "Add folder to queue", tint = colors.textDim)
                     }
                 }
             }
         }
 
         items(content.folders, key = { "d:" + it.url }) { folder ->
-            Hairline(modifier = Modifier.padding(horizontal = 24.dp))
             BrowserFolderRow(
                     name = folder.name,
                     meta = null,
@@ -501,11 +504,10 @@ private fun FreeboxListing(
         }
 
         if (content.folders.isNotEmpty() && content.tracks.isNotEmpty()) {
-            item(key = "sep") { Hairline(modifier = Modifier.padding(horizontal = 24.dp)) }
+            item(key = "sep") { Spacer(Modifier.height(8.dp)) }
         }
 
         items(content.tracks, key = { "f:" + it.url }) { track ->
-            Hairline(modifier = Modifier.padding(horizontal = 24.dp))
             BrowserTrackRow(
                     title = track.name,
                     subtitle = null,
@@ -516,7 +518,7 @@ private fun FreeboxListing(
                     selected = selection?.let { track.url in it },
                     trailing = {
                         IconButton(onClick = { onMore(track) }) {
-                            Icon(HugeIcons.Queue, "Queue options", tint = colors.textMute)
+                            Icon(AppIcons.Queue, "Queue options", tint = colors.textMute)
                         }
                     },
             )

@@ -27,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.viewmodel.TagEditorViewModel
 import com.source.player.ui.viewmodel.isTagEditable
 
@@ -85,13 +85,13 @@ fun TagEditorScreen(
             TopAppBar(
                     title = {
                       Text(
-                              "Edit Tags",
+                              "Edit tags",
                               fontWeight = FontWeight.Bold,
                       )
                     },
                     navigationIcon = {
                       IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(HugeIcons.ArrowLeft, contentDescription = "Back")
+                        Icon(AppIcons.ArrowLeft, contentDescription = "Back")
                       }
                     },
                     actions = {
@@ -137,8 +137,8 @@ fun TagEditorScreen(
           // Album art circle
           Box(
                   modifier =
-                          Modifier.size(44.dp)
-                                  .clip(CircleShape)
+                          Modifier.size(48.dp)
+                                  .clip(RoundedCornerShape(14.dp))
                                   .background(MaterialTheme.colorScheme.surfaceVariant),
                   contentAlignment = Alignment.Center,
           ) {
@@ -151,7 +151,7 @@ fun TagEditorScreen(
               )
             } else {
               Icon(
-                      HugeIcons.MusicNote,
+                      AppIcons.MusicNote,
                       contentDescription = "Music",
                       tint = MaterialTheme.colorScheme.onSurfaceVariant,
                       modifier = Modifier.size(20.dp),
@@ -161,7 +161,7 @@ fun TagEditorScreen(
           TagTextField(
                   value = title,
                   onValueChange = { vm.title.value = it },
-                  trailingIcon = HugeIcons.TextFont,
+                  trailingIcon = AppIcons.TextFont,
                   modifier = Modifier.weight(1f),
           )
         }
@@ -172,7 +172,7 @@ fun TagEditorScreen(
               label = "Artist",
               value = artist,
               onValueChange = { vm.artist.value = it },
-              trailingIcon = HugeIcons.Person,
+              trailingIcon = AppIcons.Person,
               applyToFolder = applyArtist,
               onToggleChange = { vm.applyArtistToFolder.value = it },
               hasFolderSongs = hasFolderSongs,
@@ -183,7 +183,7 @@ fun TagEditorScreen(
               label = "Album",
               value = album,
               onValueChange = { vm.album.value = it },
-              trailingIcon = HugeIcons.Album,
+              trailingIcon = AppIcons.Album,
               applyToFolder = applyAlbum,
               onToggleChange = { vm.applyAlbumToFolder.value = it },
               hasFolderSongs = hasFolderSongs,
@@ -195,7 +195,7 @@ fun TagEditorScreen(
                 label = "Year",
                 value = year,
                 onValueChange = { vm.year.value = it },
-                trailingIcon = HugeIcons.Calendar,
+                trailingIcon = AppIcons.Calendar,
                 applyToFolder = applyYear,
                 onToggleChange = { vm.applyYearToFolder.value = it },
                 hasFolderSongs = hasFolderSongs,
@@ -206,7 +206,7 @@ fun TagEditorScreen(
                 label = "Genre",
                 value = genre,
                 onValueChange = { vm.genre.value = it },
-                trailingIcon = HugeIcons.MusicNote,
+                trailingIcon = AppIcons.MusicNote,
                 applyToFolder = applyGenre,
                 onToggleChange = { vm.applyGenreToFolder.value = it },
                 hasFolderSongs = hasFolderSongs,
@@ -230,11 +230,9 @@ fun TagEditorScreen(
 @Composable
 private fun FieldLabel(text: String, modifier: Modifier = Modifier) {
   Text(
-          text = text.uppercase(),
-          style = MaterialTheme.typography.labelSmall,
-          fontWeight = FontWeight.Bold,
+          text = text,
+          style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.primary,
-          letterSpacing = 1.2.sp,
           modifier = modifier,
   )
 }
@@ -268,7 +266,7 @@ private fun TagTextField(
                           unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                           disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                   ),
-          shape = RoundedCornerShape(10.dp),
+          shape = RoundedCornerShape(16.dp),
           modifier = modifier.fillMaxWidth(),
   )
 }
@@ -298,10 +296,9 @@ private fun TagFieldWithFolderToggle(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           Text(
-                  "APPLY TO FOLDER",
-                  style = MaterialTheme.typography.labelSmall,
+                  "Apply to folder",
+                  style = MaterialTheme.typography.labelMedium,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  letterSpacing = 0.8.sp,
           )
           Checkbox(
                   checked = applyToFolder,
@@ -332,13 +329,12 @@ private fun ImpactedSongsSection(
             horizontalArrangement = Arrangement.SpaceBetween,
     ) {
       Text(
-              "IMPACTED SONGS ($count)".uppercase(),
-              style = MaterialTheme.typography.labelSmall,
+              "Impacted songs ($count)",
+              style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
-              letterSpacing = 1.2.sp,
       )
       Text(
-              "Batch Edit Active",
+              "Batch edit active",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.primary,
               fontWeight = FontWeight.SemiBold,
@@ -352,7 +348,7 @@ private fun ImpactedSongsSection(
         Row(
                 modifier =
                         Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -361,12 +357,12 @@ private fun ImpactedSongsSection(
           Box(
                   modifier =
                           Modifier.size(36.dp)
-                                  .clip(CircleShape)
+                                  .clip(RoundedCornerShape(12.dp))
                                   .background(MaterialTheme.colorScheme.surface),
                   contentAlignment = Alignment.Center,
           ) {
             Icon(
-                    HugeIcons.MusicNote,
+                    AppIcons.MusicNote,
                     contentDescription = "Song",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
@@ -389,7 +385,7 @@ private fun ImpactedSongsSection(
             )
           }
           Icon(
-                  HugeIcons.CheckCircle,
+                  AppIcons.CheckCircle,
                   contentDescription = "In folder",
                   tint = MaterialTheme.colorScheme.primary,
                   modifier = Modifier.size(20.dp),

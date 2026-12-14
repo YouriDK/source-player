@@ -46,7 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 
@@ -77,7 +77,7 @@ fun SelectionActionBar(
                         verticalAlignment = Alignment.CenterVertically,
                 ) {
                         IconButton(onClick = onCancel) {
-                                Icon(HugeIcons.Close, "Cancel selection", tint = colors.text)
+                                Icon(AppIcons.Close, "Cancel selection", tint = colors.text)
                         }
                         Text(
                                 text = if (count == 1) "1 selected" else "$count selected",
@@ -88,14 +88,14 @@ fun SelectionActionBar(
                         )
                         if (onRename != null && count == 1) {
                                 TextButton(onClick = onRename, enabled = !busy) {
-                                        Text("Rename", style = text.pillLabel12)
+                                        Text("Rename", style = text.pillLabel13)
                                 }
                         }
                         TextButton(onClick = onMove, enabled = count > 0 && !busy) {
-                                Text("Move", style = text.pillLabel12)
+                                Text("Move", style = text.pillLabel13)
                         }
                         TextButton(onClick = onDelete, enabled = count > 0 && !busy) {
-                                Text("Delete", style = text.pillLabel12, color = if (count > 0 && !busy) colors.accent else colors.textMute)
+                                Text("Delete", style = text.pillLabel13, color = if (count > 0 && !busy) colors.accent else colors.textMute)
                         }
                 }
                 if (busy) {
@@ -187,7 +187,7 @@ fun FolderPickerSheet(
                                         TextButton(
                                                 onClick = { namingFolder = true },
                                                 enabled = !state.loading && state.error == null,
-                                        ) { Text("New folder", style = text.pillLabel12) }
+                                        ) { Text("New folder", style = text.pillLabel13) }
                                 }
                         }
                         Row(
@@ -203,12 +203,12 @@ fun FolderPickerSheet(
                                         BreadcrumbChip(
                                                 label = crumb.name,
                                                 selected = isLast,
-                                                leading = if (index == 0) HugeIcons.Folder else null,
+                                                leading = if (index == 0) AppIcons.Folder else null,
                                                 onClick = { if (!isLast) onCrumb(index) },
                                         )
                                         if (!isLast) {
                                                 Icon(
-                                                        HugeIcons.ChevronRight,
+                                                        AppIcons.ChevronRight,
                                                         null,
                                                         modifier = Modifier.size(14.dp),
                                                         tint = colors.textMute,
@@ -216,7 +216,6 @@ fun FolderPickerSheet(
                                         }
                                 }
                         }
-                        Hairline(modifier = Modifier.padding(horizontal = 24.dp))
                         Box(Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 420.dp)) {
                                 when {
                                         state.loading ->
@@ -226,14 +225,14 @@ fun FolderPickerSheet(
                                         state.error != null ->
                                                 Text(
                                                         state.error,
-                                                        style = text.metaSmall115,
+                                                        style = text.meta13,
                                                         color = colors.textDim,
                                                         modifier = Modifier.align(Alignment.Center).padding(24.dp),
                                                 )
                                         state.folders.isEmpty() ->
                                                 Text(
                                                         "No sub-folders",
-                                                        style = text.metaSmall115,
+                                                        style = text.meta13,
                                                         color = colors.textMute,
                                                         modifier = Modifier.align(Alignment.Center),
                                                 )
@@ -253,7 +252,7 @@ fun FolderPickerSheet(
                         if (state.notice != null) {
                                 Text(
                                         state.notice,
-                                        style = text.metaSmall115,
+                                        style = text.meta13,
                                         color = colors.accent,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
@@ -263,7 +262,7 @@ fun FolderPickerSheet(
                         if (state.hint != null && !state.canChoose) {
                                 Text(
                                         state.hint,
-                                        style = text.metaSmall115,
+                                        style = text.meta13,
                                         color = colors.textMute,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
@@ -275,7 +274,7 @@ fun FolderPickerSheet(
                                 enabled = state.canChoose && !state.loading,
                                 shape = RoundedCornerShape(100.dp),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                        ) { Text("Move here", style = text.pillLabel12) }
+                        ) { Text("Move here", style = text.pillLabel13) }
                 }
         }
 }

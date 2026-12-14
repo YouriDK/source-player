@@ -39,11 +39,14 @@ compose-bom                 = { group = "androidx.compose",                 name
 compose-ui                  = { group = "androidx.compose.ui",              name = "ui" }
 compose-ui-tooling          = { group = "androidx.compose.ui",              name = "ui-tooling" }
 compose-ui-tooling-preview  = { group = "androidx.compose.ui",              name = "ui-tooling-preview" }
+compose-material-icons-ext = { group = "androidx.compose.material",         name = "material-icons-extended" }
 compose-material3           = { group = "androidx.compose.material3",       name = "material3" }
 compose-animation           = { group = "androidx.compose.animation",       name = "animation" }
 compose-foundation          = { group = "androidx.compose.foundation",      name = "foundation" }
 activity-compose            = { group = "androidx.activity",                name = "activity-compose",                 version.ref = "activity-compose" }
 navigation-compose          = { group = "androidx.navigation",              name = "navigation-compose",               version.ref = "navigation-compose" }
+
+palette                     = { group = "androidx.palette",                 name = "palette-ktx",                      version = "1.0.0" }
 
 # Lifecycle
 lifecycle-viewmodel-compose = { group = "androidx.lifecycle",               name = "lifecycle-viewmodel-compose",      version.ref = "lifecycle" }

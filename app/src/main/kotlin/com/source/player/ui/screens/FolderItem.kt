@@ -7,4 +7,6 @@ data class FolderItem(
     val songCount: Int,
     val subFolderCount: Int = 0,
     val totalSongCount: Int = songCount,
+    /** Cover of an album inside the folder, when one is known. */
+    val coverUri: String? = null,
 )

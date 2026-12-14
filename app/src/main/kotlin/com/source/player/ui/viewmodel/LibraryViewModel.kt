@@ -90,6 +90,29 @@ constructor(
                         .flatMapLatest { playlistDao.getAllBySourceFlow(it) }
                         .distinctUntilChanged()
                         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        /**
+         * Cover URIs of the first four distinct albums of each playlist (by playlist id), for
+         * the playlist mosaics. Only collected while the Playlists tab is on screen.
+         */
+        val playlistCovers: StateFlow<Map<Long, List<String>>> =
+                playlists
+                        .flatMapLatest { list ->
+                                if (list.isEmpty()) flowOf(emptyMap())
+                                else
+                                        combine(
+                                                list.map { p ->
+                                                        playlistDao.getSongsForPlaylist(p.id).map { songs ->
+                                                                p.id to
+                                                                        songs.distinctBy { it.albumId }
+                                                                                .mapNotNull { it.albumArtUri }
+                                                                                .distinct()
+                                                                                .take(4)
+                                                        }
+                                                }
+                                        ) { it.toMap() }
+                        }
+                        .flowOn(Dispatchers.Default)
+                        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
         val genres =
                 libraryMode.source
                         .flatMapLatest { genreDao.getAllBySourceFlow(it) }

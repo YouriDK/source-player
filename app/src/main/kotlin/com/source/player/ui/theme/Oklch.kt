@@ -48,7 +48,7 @@ private fun srgbGamma(linear: Float): Float =
         if (linear <= 0.0031308f) 12.92f * linear
         else 1.055f * linear.toDouble().pow(1.0 / 2.4).toFloat() - 0.055f
 
-/** Standard Vinyl accent: `oklch(0.74 0.14 H)` for dark; `oklch(0.58 0.15 H)` for light. */
+/** Generated accent for hues that are not one of the presets. */
 fun accentForHue(hueDegrees: Float, dark: Boolean = true): Color =
-        if (dark) oklchToColor(0.74f, 0.14f, hueDegrees)
-        else oklchToColor(0.58f, 0.15f, hueDegrees)
+        if (dark) oklchToColor(0.84f, 0.09f, hueDegrees)
+        else oklchToColor(0.50f, 0.11f, hueDegrees)

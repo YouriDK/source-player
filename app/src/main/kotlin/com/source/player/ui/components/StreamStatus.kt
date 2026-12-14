@@ -19,7 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.source.player.data.mode.StreamBanner
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.navigation.Routes
 import com.source.player.ui.navigation.navigateToTab
 import com.source.player.ui.theme.sourceColors
@@ -53,13 +53,15 @@ fun StreamStatusBanner(
                 StreamBanner.MusicFolderMissing -> "Choose your music folder" to onChooseFolder
                 else -> null
             }
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
             modifier =
                     modifier.fillMaxWidth()
                             .padding(horizontal = 24.dp, vertical = 6.dp)
-                            .border(1.dp, if (problem) colors.error.copy(alpha = 0.5f) else colors.hair, shape)
-                            .background(colors.surface, shape)
+                            .background(
+                                    if (problem) colors.error.copy(alpha = 0.14f) else colors.surface,
+                                    shape,
+                            )
                             .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
                             .heightIn(min = 40.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -67,8 +69,8 @@ fun StreamStatusBanner(
     ) {
         if (problem) {
             Icon(
-                    if (banner == StreamBanner.MusicFolderMissing) HugeIcons.FolderOff
-                    else HugeIcons.Cloud,
+                    if (banner == StreamBanner.MusicFolderMissing) AppIcons.FolderOff
+                    else AppIcons.Cloud,
                     null,
                     tint = colors.error,
                     modifier = Modifier.size(18.dp),
@@ -82,7 +84,7 @@ fun StreamStatusBanner(
         }
         Text(
                 label,
-                style = text.bodyMedium14,
+                style = text.listMeta14,
                 color = colors.textDim,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -90,7 +92,7 @@ fun StreamStatusBanner(
         )
         if (action != null) {
             TextButton(onClick = action.second) {
-                Text(action.first, style = text.pillLabel12, color = colors.accent)
+                Text(action.first, style = text.pillLabel13, color = colors.accent)
             }
         }
     }
@@ -139,7 +141,7 @@ fun BrowserEmptyState(
             Spacer(Modifier.height(4.dp))
             Text(
                     body,
-                    style = text.metaSmall115,
+                    style = text.meta13,
                     color = colors.textMute,
                     textAlign = TextAlign.Center,
             )
@@ -147,7 +149,7 @@ fun BrowserEmptyState(
         if (action != null) {
             Spacer(Modifier.height(20.dp))
             Button(onClick = onAction, shape = RoundedCornerShape(100.dp)) {
-                Text(action, style = text.pillLabel12)
+                Text(action, style = text.pillLabel13)
             }
         }
     }
@@ -157,7 +159,7 @@ fun BrowserEmptyState(
 @Composable
 fun ChooseMusicFolderState(onChoose: () -> Unit, modifier: Modifier = Modifier) {
     BrowserEmptyState(
-            icon = HugeIcons.Cloud,
+            icon = AppIcons.Cloud,
             title = "Choose your music folder",
             body = "Stream mode plays the music folder of your home server. Pick it once, change it any time in Settings.",
             action = "Choose your music folder",

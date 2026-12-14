@@ -41,8 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 import com.source.player.ui.viewmodel.PlayerViewModel
@@ -54,9 +53,8 @@ import kotlinx.coroutines.launch
 private const val DismissFraction = 0.35f
 
 /**
- * Vinyl mini-player — full-bleed, flat, hair top border, 2px accent progress
- * line at the bottom edge. No rounded card; this reads as part of the chrome,
- * not a floating widget.
+ * Mini player — floating rounded card in the accent container tone, with a
+ * thin progress line along its bottom edge.
  */
 @Composable
 fun MiniPlayerBar(
@@ -89,7 +87,7 @@ fun MiniPlayerBar(
             visible = song != null && !hidden,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column(
                 modifier =
@@ -136,12 +134,12 @@ fun MiniPlayerBar(
                                         }
                                     }
                                 }
-                                .background(colors.bg)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(colors.accentContainer)
                                 .clickable(onClick = onTap)
         ) {
-            Hairline()
             Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -155,7 +153,7 @@ fun MiniPlayerBar(
                             fadeIn(tween(220)).togetherWith(fadeOut(tween(160)))
                         },
                         label = "miniArtwork",
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(48.dp),
                 ) { artwork ->
                     AsyncImage(
                             model = artwork,
@@ -163,7 +161,7 @@ fun MiniPlayerBar(
                             contentScale = ContentScale.Crop,
                             modifier =
                                     Modifier.fillMaxSize()
-                                            .clip(RoundedCornerShape(2.dp))
+                                            .clip(RoundedCornerShape(14.dp))
                                             .background(colors.surface2),
                     )
                 }
@@ -180,23 +178,27 @@ fun MiniPlayerBar(
                     Column {
                         Text(
                                 text = title,
-                                style = text.rotationTitle18,
+                                style = text.listTitle17,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                color = colors.text,
+                                color = colors.onAccentContainer,
                         )
                         Text(
                                 text = artist,
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                color = colors.textDim,
+                                color = colors.onAccentContainer.copy(alpha = 0.8f),
                         )
                     }
                 }
-                IconButton(
-                        onClick = { if (isPlaying) vm.pause() else vm.play() },
-                        modifier = Modifier.size(40.dp),
+                Box(
+                        modifier =
+                                Modifier.size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(colors.accent)
+                                        .clickable { if (isPlaying) vm.pause() else vm.play() },
+                        contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(
                             targetState = isPlaying,
@@ -210,19 +212,19 @@ fun MiniPlayerBar(
                             label = "miniPlayPause",
                     ) { playing ->
                         Icon(
-                                if (playing) HugeIcons.Pause else HugeIcons.Play,
+                                if (playing) AppIcons.Pause else AppIcons.Play,
                                 contentDescription = if (playing) "Pause" else "Play",
-                                tint = colors.text,
-                                modifier = Modifier.size(24.dp),
+                                tint = colors.onAccent,
+                                modifier = Modifier.size(26.dp),
                         )
                     }
                 }
                 IconButton(onClick = { vm.skipToNext() }, modifier = Modifier.size(40.dp)) {
                     Icon(
-                            HugeIcons.Next,
+                            AppIcons.Next,
                             contentDescription = "Next",
-                            tint = colors.textDim,
-                            modifier = Modifier.size(22.dp),
+                            tint = colors.onAccentContainer,
+                            modifier = Modifier.size(24.dp),
                     )
                 }
             }

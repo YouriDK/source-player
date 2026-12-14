@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,12 +40,15 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.source.player.data.db.entity.AlbumEntity
 import com.source.player.data.db.entity.SongEntity
+import com.source.player.ui.components.CoverBox
 import com.source.player.ui.components.EditorialDivider
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
+import com.source.player.ui.components.rememberArtworkTint
+import com.source.player.ui.theme.BigCoverRadius
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import com.source.player.ui.components.MetaText
 import com.source.player.ui.components.SectionKicker
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 import com.source.player.ui.viewmodel.AlbumDetailViewModel
@@ -65,87 +69,99 @@ fun AlbumDetailScreen(
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
 
-    LazyColumn(Modifier.fillMaxSize().systemBarsPadding().background(colors.bg)) {
-        item {
-            Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                AsyncImage(
-                        model = album?.artUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().background(colors.surface2),
-                )
-                Box(
-                        Modifier.fillMaxSize()
-                                .background(
-                                        Brush.verticalGradient(
-                                                listOf(Color.Transparent, colors.bg),
-                                                startY = 300f,
-                                        )
-                                ),
-                )
-                IconButton(
-                        onClick = { navController.popBackStack() },
-                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
-                ) {
-                    Icon(HugeIcons.ChevronDown, "Back", tint = Color.White)
-                }
-            }
-        }
+    // Header tinted from the cover, like the player.
+    val tint = rememberArtworkTint(album?.artUri)
+    val gradientEnd = with(LocalDensity.current) { 520.dp.toPx() }
+
+    Box(
+            Modifier.fillMaxSize()
+                    .background(colors.bg)
+                    .background(
+                            Brush.verticalGradient(
+                                    listOf(tint.background, colors.bg),
+                                    endY = gradientEnd,
+                            )
+                    )
+    ) {
+    LazyColumn(Modifier.fillMaxSize().systemBarsPadding()) {
         item {
             Column(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SectionKicker(label = "Side A \u00B7 Album", color = colors.textMute)
-                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(AppIcons.ArrowLeft, "Back", tint = colors.text)
+                    }
+                }
+                CoverBox(
+                        model = album?.artUri,
+                        modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f),
+                        shape = RoundedCornerShape(BigCoverRadius),
+                        icon = AppIcons.Album,
+                        iconSize = 72.dp,
+                )
+                Spacer(Modifier.height(20.dp))
                 Text(
-                        text =
-                                (album?.title ?: "\u2014").let {
-                                    it + if (!it.endsWith(".")) "." else ""
-                                },
-                        style = text.queueHeadline56,
+                        text = album?.title ?: "\u2014",
+                        style = text.editorialHeadline32,
                         color = colors.text,
+                        textAlign = TextAlign.Center,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                         text =
                                 "${album?.artist ?: "\u2014"}" +
                                         ((album?.year ?: 0).takeIf { it > 0 }?.let { " \u00B7 $it" }
                                                 ?: ""),
-                        style = text.editorialBody13,
+                        style = text.listMeta14,
                         color = colors.textDim,
+                        textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                             onClick = { vm.playAll(songs) },
                             shape = RoundedCornerShape(100.dp),
+                            colors =
+                                    ButtonDefaults.buttonColors(
+                                            containerColor = tint.accent,
+                                            contentColor = tint.onAccent,
+                                    ),
                     ) {
-                        Icon(HugeIcons.Play, null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Play, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Play", style = text.pillLabel12)
+                        Text("Play", style = text.pillLabel13)
                     }
                     FilledTonalButton(
                             onClick = { vm.shuffle(songs) },
                             shape = RoundedCornerShape(100.dp),
+                            colors =
+                                    ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = tint.container,
+                                            contentColor = tint.accent,
+                                    ),
                     ) {
-                        Icon(HugeIcons.Shuffle, null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Shuffle, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Shuffle", style = text.pillLabel12)
+                        Text("Shuffle", style = text.pillLabel13)
                     }
                 }
+                Spacer(Modifier.height(16.dp))
             }
         }
 
         itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
-            Hairline(modifier = Modifier.padding(horizontal = 24.dp))
             AlbumTrackRow(
                     position = song.trackNumber.takeIf { it > 0 } ?: (i + 1),
                     song = song,
                     onClick = { vm.playSongFromAlbum(song, songs) },
             )
         }
+        item { Spacer(Modifier.height(96.dp)) }
+    }
     }
 }
 
@@ -158,31 +174,24 @@ private fun AlbumTrackRow(position: Int, song: SongEntity, onClick: () -> Unit) 
                     Modifier.fillMaxWidth()
                             .clickable(onClick = onClick)
                             .padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
     ) {
-        MonoText(
-                text = "%02d".format(position),
-                color = colors.textMute.copy(alpha = 0.6f),
-                size = MonoSize.S10,
-                modifier = Modifier.width(28.dp).padding(top = 4.dp),
+        MetaText(
+                text = position.toString(),
+                color = colors.textMute,
+                modifier = Modifier.width(32.dp),
         )
-        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                     text = song.title,
-                    style = text.trackTitle22,
+                    style = text.listTitle17,
                     color = colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(14.dp))
-        MonoText(
-                text = formatDuration(song.duration),
-                color = colors.textMute.copy(alpha = 0.6f),
-                size = MonoSize.S10,
-                modifier = Modifier.padding(top = 4.dp),
-        )
+        MetaText(text = formatDuration(song.duration), color = colors.textMute)
     }
 }
 
@@ -211,13 +220,11 @@ fun ArtistDetailScreen(
             ) {
                 IconButton(onClick = { navController.popBackStack() }) {
                     Icon(
-                            HugeIcons.ChevronDown,
+                            AppIcons.ChevronDown,
                             "Back",
                             tint = colors.text,
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                MonoText(text = "ARTIST", color = colors.textMute, size = MonoSize.S10)
             }
         }
         item {
@@ -225,38 +232,45 @@ fun ArtistDetailScreen(
             Column(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             ) {
-                Text(
-                        text = initial,
-                        style = text.homeFeature96,
-                        color = colors.accent,
-                )
-                Spacer(Modifier.height(6.dp))
+                Box(
+                        modifier =
+                                Modifier.size(96.dp)
+                                        .clip(RoundedCornerShape(BigCoverRadius))
+                                        .background(colors.accentContainer),
+                        contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                            text = initial,
+                            style = MaterialTheme.typography.displayMedium,
+                            color = colors.onAccentContainer,
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
                 Text(
                         text = artist?.name ?: "\u2014",
                         style = text.editorialHeadline32,
                         color = colors.text,
                 )
                 Spacer(Modifier.height(8.dp))
-                MonoText(
+                MetaText(
                         text =
-                                "${albums.size} ALBUMS \u00B7 ${songs.size} SONGS",
+                                "${albums.size} albums \u00B7 ${songs.size} songs",
                         color = colors.textMute,
-                        size = MonoSize.S10,
                 )
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = { vm.playAll() }, shape = RoundedCornerShape(100.dp)) {
-                        Icon(HugeIcons.Play, null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Play, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Play", style = text.pillLabel12)
+                        Text("Play", style = text.pillLabel13)
                     }
                     FilledTonalButton(
                             onClick = { vm.shuffle() },
                             shape = RoundedCornerShape(100.dp),
                     ) {
-                        Icon(HugeIcons.Shuffle, null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Shuffle, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Shuffle", style = text.pillLabel12)
+                        Text("Shuffle", style = text.pillLabel13)
                     }
                 }
             }
@@ -286,7 +300,6 @@ fun ArtistDetailScreen(
                 )
             }
             items(songs, key = { it.id }) { song ->
-                Hairline(modifier = Modifier.padding(horizontal = 24.dp))
                 Row(
                         modifier =
                                 Modifier.fillMaxWidth()
@@ -297,23 +310,22 @@ fun ArtistDetailScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                                 text = song.title,
-                                style = text.trackTitle22,
+                                style = text.listTitle17,
                                 color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                                 text = song.album,
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 color = colors.textDim,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    MonoText(
+                    MetaText(
                             text = formatDuration(song.duration),
-                            color = colors.textMute.copy(alpha = 0.6f),
-                            size = MonoSize.S10,
+                            color = colors.textMute.copy(alpha = 0.6f)
                     )
                 }
             }
@@ -326,25 +338,16 @@ private fun ArtistAlbumTile(album: AlbumEntity) {
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
     Column(modifier = Modifier.width(140.dp)) {
-        Box(
-                modifier =
-                        Modifier.size(140.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(colors.surface2),
-        ) {
-            album.artUri?.let {
-                AsyncImage(
-                        model = it,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
+        CoverBox(
+                model = album.artUri,
+                modifier = Modifier.size(140.dp),
+                shape = RoundedCornerShape(20.dp),
+                icon = AppIcons.Album,
+        )
         Spacer(Modifier.height(10.dp))
         Text(
                 text = album.title,
-                style = text.rotationTitle18,
+                style = text.listTitle17,
                 color = colors.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -352,7 +355,7 @@ private fun ArtistAlbumTile(album: AlbumEntity) {
         if (album.year > 0) {
             Text(
                     text = album.year.toString(),
-                    style = text.metaSmall115,
+                    style = text.meta13,
                     color = colors.textDim,
             )
         }
@@ -394,32 +397,29 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                 ) {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
-                                HugeIcons.ChevronDown,
+                                AppIcons.ChevronDown,
                                 "Back",
                                 tint = colors.text,
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    MonoText(text = "PLAYLIST", color = colors.textMute, size = MonoSize.S10)
                 }
             }
             item {
                 Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                     Text(
                             text = playlist?.name ?: "\u2014",
-                            style = text.queueHeadline56,
+                            style = text.editorialHeadline32,
                             color = colors.text,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
-                    MonoText(
+                    MetaText(
                             text =
-                                    "${songs.size} TRACKS \u00B7 ${
+                                    "${songs.size} tracks \u00B7 ${
                                         formatDurationLong(totalMs)
                                     }",
                             color = colors.textMute,
-                            size = MonoSize.S10,
                     )
                     Spacer(Modifier.height(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -427,25 +427,25 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                                 onClick = { vm.playSongs() },
                                 shape = RoundedCornerShape(100.dp),
                         ) {
-                            Icon(HugeIcons.Play, null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Play, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Play", style = text.pillLabel12)
+                            Text("Play", style = text.pillLabel13)
                         }
                         FilledTonalButton(
                                 onClick = { vm.shuffleSongs() },
                                 shape = RoundedCornerShape(100.dp),
                         ) {
-                            Icon(HugeIcons.Shuffle, null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Shuffle, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Shuffle", style = text.pillLabel12)
+                            Text("Shuffle", style = text.pillLabel13)
                         }
                         FilledTonalButton(
                                 onClick = { showAddSheet = true },
                                 shape = RoundedCornerShape(100.dp),
                         ) {
-                            Icon(HugeIcons.Add, null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Add, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Add", style = text.pillLabel12)
+                            Text("Add", style = text.pillLabel13)
                         }
                     }
                     Spacer(Modifier.height(18.dp))
@@ -464,12 +464,11 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                                 color = colors.textDim,
                         )
                         Spacer(Modifier.height(8.dp))
-                        SectionKicker(label = "Tap + to add", color = colors.accent)
+                        SectionKicker(label = "Tap + to add", color = colors.textMute)
                     }
                 }
             } else {
                 itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
-                    Hairline(modifier = Modifier.padding(horizontal = 24.dp))
                     Row(
                             modifier =
                                     Modifier.fillMaxWidth()
@@ -477,34 +476,24 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                                             .padding(horizontal = 24.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        MonoText(
-                                text = "%02d".format(i + 1),
-                                color = colors.textMute.copy(alpha = 0.55f),
-                                size = MonoSize.S10,
+                        MetaText(
+                                text = (i + 1).toString(),
+                                color = colors.textMute,
                                 modifier = Modifier.width(28.dp),
                         )
-                        Spacer(Modifier.width(14.dp))
-                        AsyncImage(
-                                model = song.albumArtUri,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier =
-                                        Modifier.size(44.dp)
-                                                .clip(RoundedCornerShape(2.dp))
-                                                .background(colors.surface2),
-                        )
+                        CoverBox(model = song.albumArtUri, modifier = Modifier.size(48.dp))
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                     text = song.title,
-                                    style = text.trackTitle22,
+                                    style = text.listTitle17,
                                     color = colors.text,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                     text = song.artist,
-                                    style = text.metaSmall115,
+                                    style = text.meta13,
                                     color = colors.textDim,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -512,7 +501,7 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                         }
                         IconButton(onClick = { vm.removeSongFromPlaylist(song.id) }) {
                             Icon(
-                                    HugeIcons.RemoveCircle,
+                                    AppIcons.RemoveCircle,
                                     "Remove",
                                     tint = colors.textMute,
                                     modifier = Modifier.size(20.dp),
@@ -538,7 +527,7 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                     modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             ) {
                 Text(
-                        text = "Add songs.",
+                        text = "Add songs",
                         style = text.editorialHeadline32,
                         color = colors.text,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
@@ -547,13 +536,12 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                         value = searchQuery,
                         onValueChange = { vm.setSearchQuery(it) },
                         placeholder = { Text("Search songs\u2026") },
-                        leadingIcon = { Icon(HugeIcons.Search, null, tint = colors.textDim) },
+                        leadingIcon = { Icon(AppIcons.Search, null, tint = colors.textDim) },
                         singleLine = true,
                         shape = CircleShape,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                 )
                 Spacer(Modifier.height(10.dp))
-                Hairline()
 
                 if (filteredSongs.isEmpty()) {
                     Box(
@@ -563,7 +551,7 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                         Text(
                                 if (searchQuery.isNotBlank()) "No matching songs"
                                 else "All songs already added",
-                                style = text.bodyMedium14,
+                                style = text.listMeta14,
                                 color = colors.textDim,
                         )
                     }
@@ -584,19 +572,19 @@ fun PlaylistDetailScreen(navController: NavController, playlistId: Long) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                             text = song.title,
-                                            style = text.trackTitle22,
+                                            style = text.listTitle17,
                                             color = colors.text,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                             text = song.artist,
-                                            style = text.metaSmall115,
+                                            style = text.meta13,
                                             color = colors.textDim,
                                     )
                                 }
                                 Icon(
-                                        HugeIcons.Add,
+                                        AppIcons.Add,
                                         null,
                                         tint = colors.accent,
                                         modifier = Modifier.size(20.dp),
@@ -615,12 +603,5 @@ private fun formatDurationLong(totalMs: Long): String {
     val totalSecs = totalMs / 1000L
     val h = totalSecs / 3600
     val m = (totalSecs % 3600) / 60
-    return if (h > 0) "${h}H ${m}M" else "${m}M"
+    return if (h > 0) "${h} h ${m} min" else "${m} min"
 }
-
-@Suppress("unused")
-private fun albumHeadline(album: String): AnnotatedString =
-        buildAnnotatedString {
-            withStyle(SpanStyle()) { append(album) }
-            append(".")
-        }

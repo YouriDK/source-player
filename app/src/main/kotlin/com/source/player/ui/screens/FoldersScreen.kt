@@ -40,10 +40,8 @@ import com.source.player.ui.components.BrowserFolderRow
 import com.source.player.ui.components.BrowserTrackRow
 import com.source.player.ui.components.FolderPickerSheet
 import com.source.player.ui.components.SelectionActionBar
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.components.MetaText
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 import com.source.player.ui.components.ChooseMusicFolderState
@@ -179,7 +177,7 @@ fun FoldersScreen(
                                                         modifier = Modifier.size(32.dp),
                                                 ) {
                                                         Icon(
-                                                                HugeIcons.ArrowLeft,
+                                                                AppIcons.ArrowLeft,
                                                                 "Back",
                                                                 tint = colors.text,
                                                         )
@@ -192,10 +190,9 @@ fun FoldersScreen(
                                         )
                                 }
                                 if (totalSongs > 0) {
-                                        MonoText(
+                                        MetaText(
                                                 text = "$totalSongs",
-                                                color = colors.textMute,
-                                                size = MonoSize.S10,
+                                                color = colors.textMute
                                         )
                                 }
                         }
@@ -214,14 +211,14 @@ fun FoldersScreen(
                                         BreadcrumbChip(
                                                 label = label,
                                                 selected = isLast,
-                                                leading = if (index == 0) HugeIcons.Folder else null,
+                                                leading = if (index == 0) AppIcons.Folder else null,
                                                 onClick = {
                                                         if (!isLast) vm.navigateToBreadcrumb(index)
                                                 },
                                         )
                                         if (!isLast) {
                                                 Icon(
-                                                        HugeIcons.ChevronRight,
+                                                        AppIcons.ChevronRight,
                                                         null,
                                                         modifier = Modifier.size(14.dp),
                                                         tint = colors.textMute,
@@ -230,7 +227,6 @@ fun FoldersScreen(
                                 }
                         }
 
-                        Hairline(modifier = Modifier.padding(horizontal = 24.dp))
 
                         // Body --------------------------------------------------
                         LazyColumn(
@@ -258,7 +254,7 @@ fun FoldersScreen(
                                                         ) {
                                                                 Text(
                                                                         "Play all",
-                                                                        style = text.pillLabel12,
+                                                                        style = text.pillLabel13,
                                                                 )
                                                         }
                                                         FilledTonalButton(
@@ -268,7 +264,7 @@ fun FoldersScreen(
                                                         ) {
                                                                 Text(
                                                                         "Shuffle",
-                                                                        style = text.pillLabel12,
+                                                                        style = text.pillLabel13,
                                                                 )
                                                         }
                                                         IconButton(
@@ -277,7 +273,7 @@ fun FoldersScreen(
                                                                 }
                                                         ) {
                                                                 Icon(
-                                                                        HugeIcons.PlaylistAdd,
+                                                                        AppIcons.PlaylistAdd,
                                                                         "Add Folder to Playlist",
                                                                         tint = colors.textDim,
                                                                 )
@@ -288,9 +284,6 @@ fun FoldersScreen(
 
                                 if (subFolders.isNotEmpty()) {
                                         items(subFolders, key = { it.path }) { folder ->
-                                                Hairline(
-                                                        modifier = Modifier.padding(horizontal = 24.dp)
-                                                )
                                                 // Only songs are selectable in Local: a folder
                                                 // can't be moved whole through MediaStore (its
                                                 // covers and other files would stay behind).
@@ -305,15 +298,10 @@ fun FoldersScreen(
                                 }
 
                                 if (subFolders.isNotEmpty() && songsInFolder.isNotEmpty()) {
-                                        item {
-                                                Hairline(
-                                                        modifier = Modifier.padding(horizontal = 24.dp)
-                                                )
-                                        }
+                                        item { Spacer(Modifier.height(8.dp)) }
                                 }
 
                                 items(songsInFolder, key = { it.id }) { song ->
-                                        Hairline(modifier = Modifier.padding(horizontal = 24.dp))
                                         SongRowInFolder(
                                                 song = song,
                                                 onClick = {
@@ -345,7 +333,7 @@ fun FoldersScreen(
                                                                 Alignment.CenterHorizontally,
                                                 ) {
                                                         Icon(
-                                                                HugeIcons.FolderOff,
+                                                                AppIcons.FolderOff,
                                                                 null,
                                                                 modifier = Modifier.size(48.dp),
                                                                 tint = colors.textMute,
@@ -358,7 +346,7 @@ fun FoldersScreen(
                                                         )
                                                         Text(
                                                                 "Scan your library first",
-                                                                style = text.metaSmall115,
+                                                                style = text.meta13,
                                                                 color = colors.textMute,
                                                         )
                                                 }
@@ -395,28 +383,27 @@ fun FoldersScreen(
                                 )
                                 ListItem(
                                         headlineContent = {
-                                                Text("New playlist", style = text.trackTitle22)
+                                                Text("New playlist", style = text.listTitle17)
                                         },
-                                        leadingContent = { Icon(HugeIcons.Add, "Add") },
+                                        leadingContent = { Icon(AppIcons.Add, "Add") },
                                         modifier =
                                                 Modifier.clickable {
                                                         showPlaylistSheet = false
                                                         showNewPlaylistDialog = true
                                                 },
                                 )
-                                Hairline(modifier = Modifier.padding(vertical = 8.dp))
                                 LazyColumn {
                                         items(playlists, key = { it.id }) { playlist ->
                                                 ListItem(
                                                         headlineContent = {
                                                                 Text(
                                                                         playlist.name,
-                                                                        style = text.trackTitle22,
+                                                                        style = text.listTitle17,
                                                                 )
                                                         },
                                                         leadingContent = {
                                                                 Icon(
-                                                                        HugeIcons.PlaylistPlay,
+                                                                        AppIcons.PlaylistPlay,
                                                                         null,
                                                                 )
                                                         },
@@ -471,7 +458,13 @@ private fun FolderRow(folder: FolderItem, onClick: () -> Unit, enabled: Boolean 
                 if (folder.subFolderCount > 0 && folder.totalSongCount > 0) append(" · ")
                 if (folder.totalSongCount > 0) append("${folder.totalSongCount} songs")
         }
-        BrowserFolderRow(name = folder.name, meta = meta, onClick = onClick, enabled = enabled)
+        BrowserFolderRow(
+                name = folder.name,
+                meta = meta,
+                onClick = onClick,
+                enabled = enabled,
+                cover = folder.coverUri,
+        )
 }
 
 @Composable
@@ -485,6 +478,7 @@ private fun SongRowInFolder(
                 title = song.title,
                 subtitle = song.artist,
                 trailingMeta = formatDuration(song.duration),
+                cover = song.albumArtUri,
                 onClick = onClick,
                 onLongClick = onLongClick,
                 selected = selected,

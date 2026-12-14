@@ -32,12 +32,11 @@ import coil3.compose.AsyncImage
 import com.source.player.data.db.entity.AlbumEntity
 import com.source.player.data.db.entity.ArtistEntity
 import com.source.player.data.db.entity.SongEntity
+import com.source.player.ui.components.CoverBox
 import com.source.player.ui.components.EditorialDivider
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
+import com.source.player.ui.components.MetaText
 import com.source.player.ui.components.SectionKicker
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.navigation.Routes
 import com.source.player.ui.theme.oklchToColor
 import com.source.player.ui.theme.sourceColors
@@ -72,22 +71,22 @@ fun SearchScreen(
     Column(Modifier.fillMaxSize().systemBarsPadding().background(colors.bg)) {
         // Headline
         Text(
-                text = "Find.",
-                style = text.findHeadline72,
+                text = "Find",
+                style = text.editorialHeadline32,
                 color = colors.text,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
         )
 
-        // Search input — pill, hair border, surface bg
+        // Search input — pill on a tonal surface
         TextField(
                 value = query,
                 onValueChange = vm::onQueryChange,
                 placeholder = {
-                    Text("What are you after?", style = text.bodyMedium14, color = colors.textMute)
+                    Text("What are you after?", style = text.listMeta14, color = colors.textMute)
                 },
                 leadingIcon = {
                     Icon(
-                            HugeIcons.Search,
+                            AppIcons.Search,
                             null,
                             tint = colors.textDim,
                             modifier = Modifier.size(16.dp),
@@ -96,23 +95,22 @@ fun SearchScreen(
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { vm.onQueryChange("") }) {
-                            Icon(HugeIcons.Close, "Clear", tint = colors.textDim)
+                            Icon(AppIcons.Close, "Clear", tint = colors.textDim)
                         }
                     }
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                textStyle = text.bodyMedium14.copy(color = colors.text),
+                textStyle = text.listMeta14.copy(color = colors.text),
                 shape = CircleShape,
                 modifier =
                         Modifier.fillMaxWidth()
                                 .padding(horizontal = 24.dp, vertical = 18.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, colors.hair, CircleShape),
+                                .clip(CircleShape),
                 colors =
                         TextFieldDefaults.colors(
-                                focusedContainerColor = colors.surface,
-                                unfocusedContainerColor = colors.surface,
+                                focusedContainerColor = colors.surface2,
+                                unfocusedContainerColor = colors.surface2,
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent,
                                 cursorColor = colors.accent,
@@ -211,12 +209,12 @@ private fun CategoriesGrid(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEachIndexed { index, tile ->
                     val globalIndex = rowIndex * 2 + index
-                    val tileColor = remember(tile.hue) { oklchToColor(0.28f, 0.07f, tile.hue) }
+                    val tileColor = remember(tile.hue) { oklchToColor(0.30f, 0.06f, tile.hue) }
                     Box(
                             modifier =
                                     Modifier.weight(1f)
                                             .heightIn(min = 110.dp)
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(RoundedCornerShape(20.dp))
                                             .background(tileColor)
                                             .clickable { onClick(tile) }
                                             .padding(horizontal = 16.dp, vertical = 18.dp),
@@ -225,18 +223,10 @@ private fun CategoriesGrid(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            MonoText(
-                                    text = "N\u00B0 %02d".format(globalIndex + 1),
-                                    color = Color.White.copy(alpha = 0.5f),
-                                    size = MonoSize.S10,
-                            )
+                            Spacer(Modifier.height(1.dp))
                             Text(
                                     text = tile.label,
-                                    style =
-                                            if (globalIndex % 2 == 1)
-                                                    text.categoryLabel24.copy(
-                                                    )
-                                            else text.categoryLabel24,
+                                    style = text.listTitle17,
                                     color = Color.White,
                             )
                         }
@@ -255,35 +245,26 @@ private fun SongRow(song: SongEntity, onClick: () -> Unit) {
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
     Column {
-        Hairline(modifier = Modifier.padding(horizontal = 24.dp))
         Row(
                 modifier =
                         Modifier.fillMaxWidth()
                                 .clickable(onClick = onClick)
-                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
         ) {
-            AsyncImage(
-                    model = song.albumArtUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                            Modifier.size(44.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(colors.surface2),
-            )
+            CoverBox(model = song.albumArtUri, modifier = Modifier.size(56.dp))
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                         text = song.title,
-                        style = text.trackTitle22,
+                        style = text.listTitle17,
                         color = colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                         text = song.artist,
-                        style = text.metaSmall115,
+                        style = text.meta13,
                         color = colors.textDim,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -298,41 +279,32 @@ private fun AlbumRow(album: AlbumEntity, onClick: () -> Unit) {
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
     Column {
-        Hairline(modifier = Modifier.padding(horizontal = 24.dp))
         Row(
                 modifier =
                         Modifier.fillMaxWidth()
                                 .clickable(onClick = onClick)
-                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
         ) {
-            AsyncImage(
-                    model = album.artUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                            Modifier.size(44.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(colors.surface2),
-            )
+            CoverBox(model = album.artUri, modifier = Modifier.size(56.dp))
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                         text = album.title,
-                        style = text.rotationTitle18,
+                        style = text.listTitle17,
                         color = colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                         text = album.artist,
-                        style = text.metaSmall115,
+                        style = text.meta13,
                         color = colors.textDim,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(text = "\u2192", style = text.trackTitle22, color = colors.textMute)
+            Icon(AppIcons.ChevronRight, null, tint = colors.textMute)
         }
     }
 }
@@ -342,7 +314,6 @@ private fun ArtistRow(artist: ArtistEntity, onClick: () -> Unit) {
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
     Column {
-        Hairline(modifier = Modifier.padding(horizontal = 24.dp))
         Row(
                 modifier =
                         Modifier.fillMaxWidth()
@@ -353,18 +324,18 @@ private fun ArtistRow(artist: ArtistEntity, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                         text = artist.name,
-                        style = text.trackTitle22,
+                        style = text.listTitle17,
                         color = colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                         text = "${artist.songCount} songs",
-                        style = text.metaSmall115,
+                        style = text.meta13,
                         color = colors.textDim,
                 )
             }
-            Text(text = "\u2192", style = text.trackTitle22, color = colors.textMute)
+            Icon(AppIcons.ChevronRight, null, tint = colors.textMute)
         }
     }
 }

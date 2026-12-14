@@ -18,7 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.source.player.data.db.entity.PlaylistEntity
 import com.source.player.data.db.entity.SongEntity
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.components.CoverBox
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.navigation.Routes
 import com.source.player.ui.viewmodel.SongOptionsViewModel
 import com.source.player.ui.viewmodel.isTagEditable
@@ -64,12 +65,7 @@ fun SongOptionsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(
-                            HugeIcons.MusicNote,
-                            null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
-                    )
+                    CoverBox(model = song.albumArtUri, modifier = Modifier.size(56.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                                 song.title,
@@ -85,36 +81,35 @@ fun SongOptionsSheet(
                         )
                     }
                 }
-                HorizontalDivider()
 
-                OptionRow(icon = HugeIcons.Play, label = "Play Now") {
+                OptionRow(icon = AppIcons.Play, label = "Play now") {
                     vm.playSong(song)
                     onDismiss()
                 }
-                OptionRow(icon = HugeIcons.Next, label = "Play Next") {
+                OptionRow(icon = AppIcons.Next, label = "Play next") {
                     vm.playNext(song)
                     onDismiss()
                 }
-                OptionRow(icon = HugeIcons.Queue, label = "Add to Queue") {
+                OptionRow(icon = AppIcons.Queue, label = "Add to queue") {
                     vm.addToQueue(song)
                     onDismiss()
                 }
                 OptionRow(
-                        icon = HugeIcons.PlaylistAdd,
-                        label = "Add to Playlist"
+                        icon = AppIcons.PlaylistAdd,
+                        label = "Add to playlist"
                 ) { showPlaylistPicker = true }
                 // Freebox files can't be rewritten from the phone.
                 if (song.isTagEditable) {
-                    OptionRow(icon = HugeIcons.Edit, label = "Edit Tags") {
+                    OptionRow(icon = AppIcons.Edit, label = "Edit tags") {
                         navController.navigate(Routes.tagEditor(song.id))
                         onDismiss()
                     }
                 }
-                OptionRow(icon = HugeIcons.Album, label = "Go to Album") {
+                OptionRow(icon = AppIcons.Album, label = "Go to album") {
                     navController.navigate(Routes.albumDetail(song.albumId))
                     onDismiss()
                 }
-                OptionRow(icon = HugeIcons.Person, label = "Go to Artist") {
+                OptionRow(icon = AppIcons.Person, label = "Go to artist") {
                     navController.navigate(Routes.artistDetail(song.artistId))
                     onDismiss()
                 }
@@ -128,15 +123,14 @@ fun SongOptionsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { showPlaylistPicker = false }) {
-                        Icon(HugeIcons.ArrowLeft, "Back")
+                        Icon(AppIcons.ArrowLeft, "Back")
                     }
                     Text(
-                            "Add to Playlist",
+                            "Add to playlist",
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f)
                     )
                 }
-                HorizontalDivider()
                 if (playlists.isEmpty()) {
                     Box(
                             modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -144,7 +138,7 @@ fun SongOptionsSheet(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                    HugeIcons.PlaylistAdd,
+                                    AppIcons.PlaylistAdd,
                                     null,
                                     modifier = Modifier.size(48.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -202,7 +196,7 @@ private fun PlaylistPickerRow(playlist: PlaylistEntity, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
-                HugeIcons.Playlist,
+                AppIcons.Playlist,
                 null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
@@ -212,6 +206,6 @@ private fun PlaylistPickerRow(playlist: PlaylistEntity, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f)
         )
-        Icon(HugeIcons.Add, "Add to playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(AppIcons.Add, "Add to playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

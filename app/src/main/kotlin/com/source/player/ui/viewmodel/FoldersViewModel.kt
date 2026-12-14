@@ -68,6 +68,7 @@ constructor(
                                         MutableSet<String>>() // fullPath -> set of sub-paths
                         val directSongCounts = mutableMapOf<String, Int>()
                         val totalSongCounts = mutableMapOf<String, Int>()
+                        val folderCovers = mutableMapOf<String, String>()
 
                         for (song in songs) {
                             if (!song.folderPath.startsWith(prefix) && song.folderPath != root)
@@ -83,6 +84,9 @@ constructor(
                             childSegments.getOrPut(childFullPath) { mutableSetOf() }
                             totalSongCounts[childFullPath] =
                                     (totalSongCounts[childFullPath] ?: 0) + 1
+                            if (childFullPath !in folderCovers) {
+                                song.albumArtUri?.let { folderCovers[childFullPath] = it }
+                            }
 
                             if (song.folderPath == childFullPath) {
                                 directSongCounts[childFullPath] =
@@ -105,6 +109,7 @@ constructor(
                                             songCount = directSongCounts[folderFullPath] ?: 0,
                                             subFolderCount = subDirs.size,
                                             totalSongCount = totalSongCounts[folderFullPath] ?: 0,
+                                            coverUri = folderCovers[folderFullPath],
                                     )
                                 }
                                 .sortedBy { it.name }

@@ -194,6 +194,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.ext)
+    implementation(libs.palette)
     implementation(libs.compose.animation)
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)

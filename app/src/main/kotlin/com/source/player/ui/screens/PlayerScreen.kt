@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,12 +58,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.source.player.ui.components.BrowserEmptyState
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
-import com.source.player.ui.components.SectionKicker
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.components.MetaText
+import com.source.player.ui.components.CoverBox
+import com.source.player.ui.components.rememberArtworkTint
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.navigation.Routes
-import com.source.player.ui.theme.oklchToColor
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 import com.source.player.ui.viewmodel.PlayerViewModel
@@ -112,7 +112,7 @@ private fun NowPlaying(
 ) {
     val song by vm.currentSong.collectAsStateWithLifecycle()
     val isPlaying by vm.isPlaying.collectAsStateWithLifecycle()
-    // Deliberately NOT delegated with `by`: read only inside VinylScrubber, so the
+    // Deliberately NOT delegated with `by`: read only inside Scrubber, so the
     // 300ms position tick invalidates the scrubber, not this whole screen.
     val positionMs = vm.positionMs.collectAsStateWithLifecycle()
     val durationMs = vm.durationMs.collectAsStateWithLifecycle()
@@ -175,10 +175,15 @@ private fun NowPlaying(
 
     if (showQueue) QueueSheet(onDismiss = { showQueue = false }, vm = vm)
 
-    Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
-        // Ambient gradient — two soft radial glows behind everything.
-        AmbientGlow(accent = colors.accent)
+    // Colours taken from the current cover (computed once per cover, off the main thread).
+    val artworkModel = song?.mediaMetadata?.let { it.artworkUri ?: it.artworkData }
+    val tint = rememberArtworkTint(artworkModel)
 
+    Box(
+            modifier =
+                    Modifier.fillMaxSize()
+                            .background(Brush.verticalGradient(listOf(tint.background, colors.bg)))
+    ) {
         Column(
                 modifier =
                         Modifier.fillMaxSize()
@@ -318,7 +323,7 @@ private fun NowPlaying(
                 if (onClose != null) {
                     IconButton(onClick = onClose) {
                         Icon(
-                                HugeIcons.ChevronDown,
+                                AppIcons.ChevronDown,
                                 contentDescription = "Close",
                                 tint = colors.text,
                         )
@@ -327,14 +332,9 @@ private fun NowPlaying(
                     // Keeps the side label centred.
                     Spacer(Modifier.size(48.dp))
                 }
-                MonoText(
-                        text = sideLabel(queueIndex),
-                        color = colors.textDim,
-                        size = MonoSize.S95,
-                )
                 IconButton(onClick = { showQueue = true }) {
                     Icon(
-                            HugeIcons.Playlist,
+                            AppIcons.Playlist,
                             contentDescription = "Queue",
                             tint = colors.text,
                     )
@@ -348,22 +348,11 @@ private fun NowPlaying(
             ) {
             // Cover at 58% of the width, smaller when the height left between the
             // top bar and the transport (tab bar below) can't also hold the text.
-            val artSize = minOf(maxWidth * 0.58f, maxHeight - HERO_TEXT_RESERVE).coerceAtLeast(96.dp)
+            val artSize = minOf(maxWidth * 0.86f, maxHeight - HERO_TEXT_RESERVE).coerceAtLeast(96.dp)
             Column(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // The kicker is a fixed label, so it stays put — only the card
-                // below it (cover + title + artist + album) travels with the swipe.
-                SectionKicker(
-                        label = "Now Playing",
-                        color = colors.accent,
-                        align = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                )
-
-                Spacer(Modifier.height(24.dp))
-
                 Column(
                         // Read in the draw phase only: the swipe drives the layer,
                         // never a recomposition of the hero.
@@ -398,22 +387,17 @@ private fun NowPlaying(
                         label = "artwork",
                         modifier = Modifier.size(artSize),
                 ) { artwork ->
-                    AsyncImage(
+                    CoverBox(
                             model = artwork,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier =
-                                    Modifier.fillMaxSize()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.surface2),
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(28.dp),
+                            iconSize = 64.dp,
                     )
                 }
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(22.dp))
 
-                // The title — Manrope SemiBold, auto-fit 56sp → 28sp over max
-                // two lines. (The trailing-period flourish belonged to the old
-                // serif treatment and reads as a typo on a neutral sans.)
+                // The title — 26sp Bold, shrinking only when two lines are not enough.
                 AnimatedContent(
                         targetState = song?.mediaMetadata?.title?.toString() ?: "—",
                         transitionSpec = {
@@ -422,7 +406,7 @@ private fun NowPlaying(
                         },
                         label = "title",
                 ) { title ->
-                    VinylHeroTitle(title)
+                    HeroTitle(title)
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -438,8 +422,8 @@ private fun NowPlaying(
                 ) { artist ->
                     Text(
                             text = artist,
-                            style = text.libraryRow19,
-                            color = colors.text,
+                            style = text.listTitle17.copy(fontSize = 17.sp),
+                            color = colors.textDim,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
@@ -470,7 +454,7 @@ private fun NowPlaying(
                     Spacer(Modifier.height(2.dp))
                     Text(
                             text = album,
-                            style = text.metaSmall115,
+                            style = text.meta13,
                             color = colors.textDim,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -482,14 +466,14 @@ private fun NowPlaying(
             }
 
             // ── Scrubber ─────────────────────────────────────────────
-            VinylScrubber(
+            Scrubber(
                     positionMs = positionMs,
                     durationMs = durationMs,
-                    accent = colors.accent,
-                    hair = colors.hair,
+                    accent = tint.accent,
+                    hair = tint.container,
                     textDim = colors.textDim,
                     onSeek = { vm.seekTo(it) },
-                    modifier = Modifier.padding(horizontal = 28.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp),
             )
 
             Spacer(Modifier.height(14.dp))
@@ -497,7 +481,7 @@ private fun NowPlaying(
             // ── Controls ─────────────────────────────────────────────
             Row(
                     modifier =
-                            Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 4.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -505,13 +489,16 @@ private fun NowPlaying(
                 // on/off state change reads as a deliberate transition.
                 val shuffleTint by
                         animateColorAsState(
-                                targetValue = if (shuffleEnabled) colors.accent else colors.textDim,
+                                targetValue = if (shuffleEnabled) tint.accent else colors.textDim,
                                 animationSpec = tween(220),
                                 label = "shuffleTint",
                         )
-                IconButton(onClick = { vm.setShuffleEnabled(!shuffleEnabled) }) {
+                IconButton(
+                        onClick = { vm.setShuffleEnabled(!shuffleEnabled) },
+                        modifier = Modifier.size(44.dp),
+                ) {
                     Icon(
-                            HugeIcons.Shuffle,
+                            AppIcons.Shuffle,
                             contentDescription = "Shuffle",
                             tint = shuffleTint,
                             modifier = Modifier.size(22.dp),
@@ -519,18 +506,23 @@ private fun NowPlaying(
                 }
 
                 Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(
+                    FilledIconButton(
                             onClick = { vm.skipToPrevious() },
-                            modifier = Modifier.size(52.dp),
+                            modifier = Modifier.size(64.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            colors =
+                                    IconButtonDefaults.filledIconButtonColors(
+                                            containerColor = tint.container,
+                                            contentColor = tint.accent,
+                                    ),
                     ) {
                         Icon(
-                                HugeIcons.Previous,
+                                AppIcons.Previous,
                                 contentDescription = "Previous",
-                                tint = colors.text,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(32.dp),
                         )
                     }
                     val playInteraction = remember { MutableInteractionSource() }
@@ -551,15 +543,15 @@ private fun NowPlaying(
                     FilledIconButton(
                             onClick = { if (isPlaying) vm.pause() else vm.play() },
                             modifier =
-                                    Modifier.size(76.dp).graphicsLayer {
+                                    Modifier.size(width = 96.dp, height = 80.dp).graphicsLayer {
                                         scaleX = playScale.value
                                         scaleY = playScale.value
                                     },
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(28.dp),
                             interactionSource = playInteraction,
                             colors =
                                     IconButtonDefaults.filledIconButtonColors(
-                                            containerColor = colors.accent
+                                            containerColor = tint.accent
                                     ),
                     ) {
                         AnimatedContent(
@@ -578,22 +570,27 @@ private fun NowPlaying(
                                 label = "playPause",
                         ) { playing ->
                             Icon(
-                                    if (playing) HugeIcons.Pause else HugeIcons.Play,
+                                    if (playing) AppIcons.Pause else AppIcons.Play,
                                     contentDescription = if (playing) "Pause" else "Play",
-                                    tint = colors.bg,
-                                    modifier = Modifier.size(34.dp),
+                                    tint = tint.onAccent,
+                                    modifier = Modifier.size(40.dp),
                             )
                         }
                     }
-                    IconButton(
+                    FilledIconButton(
                             onClick = { vm.skipToNext() },
-                            modifier = Modifier.size(52.dp),
+                            modifier = Modifier.size(64.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            colors =
+                                    IconButtonDefaults.filledIconButtonColors(
+                                            containerColor = tint.container,
+                                            contentColor = tint.accent,
+                                    ),
                     ) {
                         Icon(
-                                HugeIcons.Next,
+                                AppIcons.Next,
                                 contentDescription = "Next",
-                                tint = colors.text,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(32.dp),
                         )
                     }
                 }
@@ -601,11 +598,11 @@ private fun NowPlaying(
                 val repeatTint by
                         animateColorAsState(
                                 targetValue =
-                                        if (repeatMode != 0) colors.accent else colors.textDim,
+                                        if (repeatMode != 0) tint.accent else colors.textDim,
                                 animationSpec = tween(220),
                                 label = "repeatTint",
                         )
-                IconButton(onClick = { vm.cycleRepeatMode() }) {
+                IconButton(onClick = { vm.cycleRepeatMode() }, modifier = Modifier.size(44.dp)) {
                     AnimatedContent(
                             targetState = repeatMode,
                             transitionSpec = {
@@ -616,8 +613,8 @@ private fun NowPlaying(
                         Icon(
                                 imageVector =
                                         when (mode) {
-                                            2 -> HugeIcons.RepeatOne
-                                            else -> HugeIcons.Repeat
+                                            2 -> AppIcons.RepeatOne
+                                            else -> AppIcons.Repeat
                                         },
                                 contentDescription = "Repeat",
                                 tint = repeatTint,
@@ -663,10 +660,9 @@ private fun QueueHandle(position: Int, size: Int, onOpen: () -> Unit) {
                         .background(colors.textMute.copy(alpha = 0.6f))
         )
         Spacer(Modifier.height(6.dp))
-        MonoText(
+        MetaText(
                 text = if (size > 0) "Queue \u00B7 ${position.coerceIn(1, size)} / $size" else "Queue",
-                color = colors.textDim,
-                size = MonoSize.S10,
+                color = colors.textDim
         )
     }
 }
@@ -681,14 +677,13 @@ private fun PlayerEmptyState(
     val colors = MaterialTheme.sourceColors
     val text = MaterialTheme.sourceText
     Box(Modifier.fillMaxSize().background(colors.bg)) {
-        AmbientGlow(accent = colors.accent)
         Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BrowserEmptyState(
-                    icon = HugeIcons.MusicNote,
+                    icon = AppIcons.MusicNote,
                     title = "Nothing playing",
                     body =
                             if (canShuffle) "Shuffle the whole library, or pick something in Folders."
@@ -697,48 +692,18 @@ private fun PlayerEmptyState(
                     onAction = onShuffleAll,
             )
             TextButton(onClick = onBrowseFolders) {
-                Text("Browse folders", style = text.pillLabel12, color = colors.accent)
+                Text("Browse folders", style = text.pillLabel13, color = colors.accent)
             }
         }
     }
 }
 
-// ── Ambient background ────────────────────────────────────────────────────
-@Composable
-private fun AmbientGlow(accent: Color) {
-    // Two soft radial gradients — one accent-tinted top-left, one plum bottom-right.
-    val plum = remember { oklchToColor(0.35f, 0.08f, 300f) }
-    Box(
-            modifier =
-                    Modifier.fillMaxSize()
-                            .background(
-                                    Brush.radialGradient(
-                                            colors =
-                                                    listOf(accent.copy(alpha = 0.10f), Color.Transparent),
-                                            radius = 900f,
-                                    )
-                            ),
-    )
-    Box(
-            modifier =
-                    Modifier.fillMaxSize()
-                            .background(
-                                    Brush.radialGradient(
-                                            colors =
-                                                    listOf(plum.copy(alpha = 0.12f), Color.Transparent),
-                                            radius = 1100f,
-                                    )
-                            ),
-    )
-}
-
 // ── Hero title with measured auto-fit ─────────────────────────────────────
-// Manrope SemiBold, auto-fit: largest 4sp step in [28, 56] whose rendering
-// fits two lines. Binary-searched with a TextMeasurer in a single composition
+// Auto-fit: largest 2sp step in [18, 26] whose rendering fits two lines. Binary-searched with a TextMeasurer in a single composition
 // (an onTextLayout shrink loop would relayout once per candidate size).
 @Composable
-private fun VinylHeroTitle(title: String) {
-    val base = MaterialTheme.sourceText.playerTitle56
+private fun HeroTitle(title: String) {
+    val base = MaterialTheme.sourceText.playerTitle26
     val colors = MaterialTheme.sourceColors
     val measurer = rememberTextMeasurer()
 
@@ -760,14 +725,14 @@ private fun VinylHeroTitle(title: String) {
                                 )
                         return !result.didOverflowHeight && !result.didOverflowWidth
                     }
-                    // Largest size in {56, 52, …, 28} that fits; 28 is the floor
+                    // Largest size in {26, 24, …, 18} that fits; 18 is the floor
                     // even when it still overflows.
-                    var best = 28f
+                    var best = 18f
                     var lo = 0
-                    var hi = 7
+                    var hi = 4
                     while (lo <= hi) {
                         val mid = (lo + hi) / 2
-                        val candidate = 56f - 4f * mid
+                        val candidate = 26f - 2f * mid
                         if (fits(candidate)) {
                             best = candidate
                             hi = mid - 1
@@ -795,7 +760,7 @@ private fun VinylHeroTitle(title: String) {
 // Takes State<Long> instead of raw values: the 300ms position tick then
 // recomposes only this small leaf, never the whole PlayerScreen.
 @Composable
-private fun VinylScrubber(
+private fun Scrubber(
         positionMs: State<Long>,
         durationMs: State<Long>,
         accent: Color,
@@ -850,14 +815,15 @@ private fun VinylScrubber(
                                 },
                 contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.fillMaxWidth().height(12.dp)) {
+            Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
                 val trackY = size.height / 2
-                val stroke = 2.dp.toPx()
+                val stroke = 6.dp.toPx()
                 drawLine(
                         color = hair,
                         start = Offset(0f, trackY),
                         end = Offset(size.width, trackY),
                         strokeWidth = stroke,
+                        cap = StrokeCap.Round,
                 )
                 val x = size.width * display
                 if (x > 0f) {
@@ -866,9 +832,10 @@ private fun VinylScrubber(
                             start = Offset(0f, trackY),
                             end = Offset(x, trackY),
                             strokeWidth = stroke,
+                            cap = StrokeCap.Round,
                     )
                 }
-                drawCircle(color = accent, radius = 5.dp.toPx(), center = Offset(x, trackY))
+                drawCircle(color = accent, radius = 8.dp.toPx(), center = Offset(x, trackY))
             }
         }
 
@@ -878,11 +845,10 @@ private fun VinylScrubber(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            MonoText(text = formatDuration(elapsed), color = textDim, size = MonoSize.S105)
-            MonoText(
+            MetaText(text = formatDuration(elapsed), color = textDim)
+            MetaText(
                     text = "-" + formatDuration(remainingMs),
-                    color = textDim,
-                    size = MonoSize.S105,
+                    color = textDim
             )
         }
     }
@@ -902,7 +868,7 @@ private fun SonosVolumeSlider(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(HugeIcons.VolumeLow, null, tint = colors.textDim, modifier = Modifier.size(18.dp))
+        Icon(AppIcons.VolumeLow, null, tint = colors.textDim, modifier = Modifier.size(18.dp))
         Slider(
                 value = display,
                 onValueChange = { dragValue = it },
@@ -919,17 +885,11 @@ private fun SonosVolumeSlider(
                         ),
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
         )
-        Icon(HugeIcons.VolumeHigh, null, tint = colors.textDim, modifier = Modifier.size(18.dp))
+        Icon(AppIcons.VolumeHigh, null, tint = colors.textDim, modifier = Modifier.size(18.dp))
     }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
-/** "SIDE A · 04" style label derived from queue index (1-based). */
-private fun sideLabel(index: Int): String {
-    val side = if (index < 12) "A" else if (index < 24) "B" else "C"
-    return "SIDE $side \u00B7 %02d".format((index + 1).coerceAtLeast(1))
-}
-
 fun formatDuration(ms: Long): String {
     val totalSecs = ms / 1000
     val min = totalSecs / 60
@@ -1013,10 +973,10 @@ private val PULL_FLICK_MIN_DISTANCE = 56.dp
 private val PULL_FLICK_VELOCITY = 900.dp // per second
 
 /**
- * Height the hero keeps for what sits under the cover: kicker, 2-line auto-fit title,
+ * Height the hero keeps for what sits under the cover: 2-line auto-fit title,
  * artist, album and their spacing. The cover shrinks rather than push them out.
  */
-private val HERO_TEXT_RESERVE = 250.dp
+private val HERO_TEXT_RESERVE = 190.dp
 
 /** Spring back to centre when a gesture didn't clear the threshold. */
 private val SWIPE_SPRING =

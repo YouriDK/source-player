@@ -35,10 +35,11 @@ import coil3.compose.AsyncImage
 import com.source.player.data.db.entity.AlbumEntity
 import com.source.player.data.db.entity.ArtistEntity
 import com.source.player.data.db.entity.SongEntity
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
+import com.source.player.ui.components.MetaText
 import com.source.player.ui.theme.sourceColors
+import com.source.player.ui.components.CardRow
+import com.source.player.ui.components.CoverBox
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceText
 
 /*
@@ -55,7 +56,7 @@ private fun OptionsButton(onClick: () -> Unit) {
     val text = MaterialTheme.sourceText
     Text(
             text = "…",
-            style = text.trackTitle22,
+            style = text.listTitle17,
             color = colors.textMute,
             modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp),
     )
@@ -82,29 +83,25 @@ internal fun SongsGallery(
         items(songs.size, key = { songs[it].id }, contentType = { "song" }) { i ->
             val song = songs[i]
             Column(modifier = Modifier.animateItem().clickable { onSongClick(i) }) {
-                AsyncImage(
+                CoverBox(
                         model = song.albumArtUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                                Modifier.fillMaxWidth()
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(colors.surface2),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        shape = RoundedCornerShape(20.dp),
+                        iconSize = 40.dp,
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                                 text = highlightMatch(song.title, query, colors.accent),
-                                style = text.rotationTitle18,
+                                style = text.listTitle17,
                                 color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                                 text = highlightMatch(song.artist, query, colors.accent),
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 color = colors.textDim,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -132,36 +129,27 @@ internal fun SongsDetailsList(
     ) {
         items(songs.size, key = { songs[it].id }, contentType = { "song" }) { i ->
             val song = songs[i]
-            Hairline(modifier = Modifier.animateItem().padding(horizontal = 24.dp))
             Row(
                     modifier =
                             Modifier.animateItem()
                                     .fillMaxWidth()
                                     .clickable { onSongClick(i) }
-                                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
             ) {
-                AsyncImage(
-                        model = song.albumArtUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                                Modifier.size(72.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(colors.surface2),
-                )
+                CoverBox(model = song.albumArtUri, modifier = Modifier.size(72.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                             text = highlightMatch(song.title, query, colors.accent),
-                            style = text.trackTitle22,
+                            style = text.listTitle17,
                             color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                             text = highlightMatch(song.artist, query, colors.accent),
-                            style = text.metaSmall115,
+                            style = text.meta13,
                             color = colors.textDim,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -169,21 +157,20 @@ internal fun SongsDetailsList(
                     if (song.album.isNotBlank()) {
                         Text(
                                 text = song.album,
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 color = colors.textMute,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    MonoText(
+                    MetaText(
                             text =
                                     listOfNotNull(
                                                     formatDuration(song.duration),
                                                     song.year.takeIf { it > 0 }?.toString(),
                                             )
                                             .joinToString(" · "),
-                            color = colors.textMute,
-                            size = MonoSize.S10,
+                            color = colors.textMute
                     )
                 }
                 OptionsButton { onMore(song) }
@@ -208,42 +195,31 @@ internal fun AlbumsRows(
             contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         items(albums, key = { it.id }, contentType = { "album" }) { album ->
-            Hairline(modifier = Modifier.animateItem().padding(horizontal = 24.dp))
-            Row(
-                    modifier =
-                            Modifier.animateItem()
-                                    .fillMaxWidth()
-                                    .clickable { onClick(album) }
-                                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AsyncImage(
+            CardRow(modifier = Modifier.animateItem(), onClick = { onClick(album) }) {
+                CoverBox(
                         model = album.artUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                                Modifier.size(if (detailed) 96.dp else 48.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(colors.surface2),
+                        modifier = Modifier.size(if (detailed) 96.dp else 56.dp),
+                        shape = RoundedCornerShape(if (detailed) 20.dp else 14.dp),
+                        icon = AppIcons.Album,
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                             text = highlightMatch(album.title, query, colors.accent),
-                            style = if (detailed) text.trackTitle22 else text.rotationTitle18,
+                            style = text.listTitle17,
                             color = colors.text,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                             text = album.artist,
-                            style = text.metaSmall115,
+                            style = text.meta13,
                             color = colors.textDim,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                     )
                     if (detailed) {
-                        MonoText(
+                        MetaText(
                                 text =
                                         listOfNotNull(
                                                         album.year.takeIf { it > 0 }?.toString(),
@@ -252,8 +228,7 @@ internal fun AlbumsRows(
                                                                 else "tracks",
                                                 )
                                                 .joinToString(" · "),
-                                color = colors.textMute,
-                                size = MonoSize.S10,
+                                color = colors.textMute
                         )
                     }
                 }
@@ -287,19 +262,19 @@ internal fun ArtistsGallery(
                         modifier =
                                 Modifier.fillMaxWidth()
                                         .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(colors.surface2),
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(colors.accentContainer),
                 ) {
                     Text(
                             text = artist.name.firstOrNull()?.uppercaseChar()?.toString() ?: "#",
-                            style = text.libraryLetter64,
-                            color = colors.accent,
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = colors.onAccentContainer,
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
                         text = highlightMatch(artist.name, query, colors.accent),
-                        style = text.rotationTitle18,
+                        style = text.listTitle17,
                         color = colors.text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

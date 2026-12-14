@@ -42,10 +42,8 @@ import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.source.player.ui.components.Hairline
-import com.source.player.ui.components.MonoSize
-import com.source.player.ui.components.MonoText
-import com.source.player.ui.icons.HugeIcons
+import com.source.player.ui.components.MetaText
+import com.source.player.ui.icons.AppIcons
 import com.source.player.ui.theme.sourceColors
 import com.source.player.ui.theme.sourceText
 import com.source.player.ui.viewmodel.PlayerViewModel
@@ -174,12 +172,11 @@ private fun QueueList(vm: PlayerViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(text = "Queue", style = text.editorialHeadline32, color = colors.text)
-            MonoText(
+            MetaText(
                     text =
-                            if (keyedQueue.isEmpty()) "\u00B7 Empty"
-                            else "\u00B7 ${(currentIndex + 1).coerceAtMost(keyedQueue.size)} / ${keyedQueue.size}",
+                            if (keyedQueue.isEmpty()) "Empty"
+                            else "${(currentIndex + 1).coerceAtMost(keyedQueue.size)} / ${keyedQueue.size}",
                     color = colors.textMute,
-                    size = MonoSize.S10,
                     modifier = Modifier.padding(bottom = 6.dp),
             )
         }
@@ -231,7 +228,6 @@ private fun QueueList(vm: PlayerViewModel) {
                                         }
                                         .background(colors.bg)
                 ) {
-                Hairline(modifier = Modifier.padding(horizontal = 24.dp))
                 SwipeToDismissBox(
                         state = dismissState,
                         enableDismissFromStartToEnd = false,
@@ -245,7 +241,7 @@ private fun QueueList(vm: PlayerViewModel) {
                                     contentAlignment = Alignment.CenterEnd,
                             ) {
                                 Icon(
-                                        HugeIcons.RemoveCircle,
+                                        AppIcons.RemoveCircle,
                                         contentDescription = "Remove from queue",
                                         tint = colors.error,
                                 )
@@ -272,11 +268,11 @@ private fun QueueList(vm: PlayerViewModel) {
                         verticalAlignment = Alignment.Top,
                 ) {
                     // Track number — mono, 28dp fixed column
-                    MonoText(
-                            text = "%02d".format(i + 1),
+                    MetaText(
+                            text = (i + 1).toString(),
                             color =
                                     if (isCurrent) colors.accent
-                                    else colors.textMute.copy(alpha = 0.55f),
+                                    else colors.textMute,
                             modifier = Modifier.width(28.dp).padding(top = 4.dp),
                     )
 
@@ -285,11 +281,10 @@ private fun QueueList(vm: PlayerViewModel) {
                     // Title + artist
                     Column(modifier = Modifier.weight(1f)) {
                         val titleText =
-                                (item.mediaMetadata.title?.toString() ?: "—") +
-                                        if (isCurrent) " \u00B7" else ""
+                                item.mediaMetadata.title?.toString() ?: "—"
                         Text(
                                 text = titleText,
-                                style = text.trackTitle22,
+                                style = text.listTitle17,
                                 color = if (isCurrent) colors.accent else colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -297,7 +292,7 @@ private fun QueueList(vm: PlayerViewModel) {
                         Spacer(Modifier.height(3.dp))
                         Text(
                                 text = item.mediaMetadata.artist?.toString() ?: "—",
-                                style = text.metaSmall115,
+                                style = text.meta13,
                                 color =
                                         if (isCurrent) colors.accent.copy(alpha = 0.8f)
                                         else colors.textDim,
@@ -314,12 +309,11 @@ private fun QueueList(vm: PlayerViewModel) {
                     val durationMs =
                             item.mediaMetadata.extras?.getLong("durationMs") ?: 0L
                     if (durationMs > 0) {
-                        MonoText(
+                        MetaText(
                                 text = formatDuration(durationMs),
                                 color =
                                         if (isCurrent) colors.accent.copy(alpha = 0.8f)
                                         else colors.textMute.copy(alpha = 0.6f),
-                                size = MonoSize.S10,
                                 modifier = Modifier.padding(top = 4.dp),
                         )
                     }
@@ -343,7 +337,6 @@ private fun QueueList(vm: PlayerViewModel) {
                 }
                 }
                 if (i == rows.lastIndex) {
-                    Hairline(modifier = Modifier.padding(horizontal = 24.dp))
                 }
                 }
             }
