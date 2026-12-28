@@ -52,9 +52,8 @@ constructor(
 
         val playbackError = controller.playbackError.stateIn(viewModelScope, sharing, null)
 
-        val sonosActive =
-                controller.sonosActive.map { it != null }.stateIn(viewModelScope, sharing, false)
-        val sonosVolume = controller.sonosVolume.stateIn(viewModelScope, sharing, null)
+        val remoteActive = controller.remoteActive.stateIn(viewModelScope, sharing, false)
+        val remoteVolume = controller.remoteVolume.stateIn(viewModelScope, sharing, null)
 
         /** Whether the active source (Local / Stream) has any track — gates "Shuffle all". */
         val hasTracks =
@@ -76,7 +75,7 @@ constructor(
                         controller.setQueueFromEntities(shuffled, 0)
                 }
 
-        fun setSonosVolume(level: Int) = controller.setSonosVolume(level)
+        fun setRemoteVolume(level: Int) = controller.setRemoteVolume(level)
 
         fun clearError() = controller.clearError()
 

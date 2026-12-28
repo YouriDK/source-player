@@ -219,6 +219,37 @@ class FreeboxApiClient @Inject constructor(
             http.delete(url) { header(X_FBX_APP_AUTH, sessionToken) }
         }.map { }
 
+    /**
+     * State of the server's own player. With [rev], the call waits (25 s at most on the
+     * server) until something newer happens; without it, answers at once.
+     */
+    suspend fun playerState(base: String, sessionToken: String, rev: Long?, queueRev: Long?): FbxResult<DellStateDto> =
+        envelope("$base/lecteur/etat") { url ->
+            http.get(url) {
+                header(X_FBX_APP_AUTH, sessionToken)
+                if (rev != null) parameter("rev", rev)
+                if (queueRev != null) parameter("file", queueRev)
+                timeout {
+                    requestTimeoutMillis = PLAYER_STATE_TIMEOUT_MS
+                    socketTimeoutMillis = PLAYER_STATE_TIMEOUT_MS
+                }
+            }
+        }
+
+    /** One player command; connecting a speaker can take half a minute. */
+    suspend fun playerCommand(base: String, sessionToken: String, body: JsonObject): FbxResult<DellStateDto> =
+        envelope("$base/lecteur/commande") { url ->
+            http.post(url) {
+                header(X_FBX_APP_AUTH, sessionToken)
+                contentType(ContentType.Application.Json)
+                setBody(body.toString())
+                timeout {
+                    requestTimeoutMillis = PLAYER_COMMAND_TIMEOUT_MS
+                    socketTimeoutMillis = PLAYER_COMMAND_TIMEOUT_MS
+                }
+            }
+        }
+
     /** Raw file download via /dl/ into memory; the box honours Range requests on this endpoint. */
     suspend fun download(
         base: String,
@@ -446,6 +477,8 @@ class FreeboxApiClient @Inject constructor(
 
         /** Bytes [readRange] is willing to discard when the box ignores Range (HTTP 200). */
         const val MAX_RANGE_SKIP_BYTES = 1L shl 20
+        private const val PLAYER_STATE_TIMEOUT_MS = 40_000L
+        private const val PLAYER_COMMAND_TIMEOUT_MS = 65_000L
         private const val TAG = "SourceFbx"
     }
 }

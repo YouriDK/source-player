@@ -122,8 +122,8 @@ private fun NowPlaying(
     val queueSize by remember { vm.queueItems.map { it.size } }.collectAsStateWithLifecycle(0)
     val songId by vm.currentSongId.collectAsStateWithLifecycle()
     val playbackError by vm.playbackError.collectAsStateWithLifecycle()
-    val sonosActive by vm.sonosActive.collectAsStateWithLifecycle()
-    val sonosVolume by vm.sonosVolume.collectAsStateWithLifecycle()
+    val remoteActive by vm.remoteActive.collectAsStateWithLifecycle()
+    val remoteVolume by vm.remoteVolume.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LaunchedEffect(playbackError) {
@@ -173,6 +173,8 @@ private fun NowPlaying(
     val axisLockPx = with(density) { AXIS_LOCK_DISTANCE.toPx() }
     var showQueue by rememberSaveable { mutableStateOf(false) }
 
+    var showOutput by rememberSaveable { mutableStateOf(false) }
+    if (showOutput) AudioOutputPicker(onDismiss = { showOutput = false })
     if (showQueue) QueueSheet(onDismiss = { showQueue = false }, vm = vm)
 
     // Colours taken from the current cover (computed once per cover, off the main thread).
@@ -332,12 +334,21 @@ private fun NowPlaying(
                     // Keeps the side label centred.
                     Spacer(Modifier.size(48.dp))
                 }
-                IconButton(onClick = { showQueue = true }) {
-                    Icon(
-                            AppIcons.Playlist,
-                            contentDescription = "Queue",
-                            tint = colors.text,
-                    )
+                Row {
+                    IconButton(onClick = { showOutput = true }) {
+                        Icon(
+                                AppIcons.Speaker,
+                                contentDescription = "Audio output",
+                                tint = if (remoteActive) tint.accent else colors.text,
+                        )
+                    }
+                    IconButton(onClick = { showQueue = true }) {
+                        Icon(
+                                AppIcons.Playlist,
+                                contentDescription = "Queue",
+                                tint = colors.text,
+                        )
+                    }
                 }
             }
 
@@ -624,11 +635,11 @@ private fun NowPlaying(
                 }
             }
 
-            if (sonosActive) {
+            if (remoteActive) {
                 Spacer(Modifier.height(8.dp))
-                SonosVolumeSlider(
-                        volume = sonosVolume,
-                        onVolumeChange = { vm.setSonosVolume(it) },
+                RemoteVolumeSlider(
+                        volume = remoteVolume,
+                        onVolumeChange = { vm.setRemoteVolume(it) },
                         modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
                 )
             }
@@ -854,9 +865,9 @@ private fun Scrubber(
     }
 }
 
-// ── Sonos volume slider (scoped to Player) ────────────────────────────────
+// ── Remote speaker volume slider (scoped to Player) ────────────────────────────────
 @Composable
-private fun SonosVolumeSlider(
+private fun RemoteVolumeSlider(
         volume: Int?,
         onVolumeChange: (Int) -> Unit,
         modifier: Modifier = Modifier,

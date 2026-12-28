@@ -39,6 +39,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
     val LAST_ROUTE = stringPreferencesKey("last_route") // screen to reopen, see StartDestinationViewModel
     val FONT_FAMILY = stringPreferencesKey("font_family")
     val SONOS_ACTIVE_ID = stringPreferencesKey("sonos_active_id")
+    val DELL_OUTPUT = booleanPreferencesKey("dell_output")
     // MediaStore change-detection stamps — see MediaScanner.scanIfStale()
     val MEDIASTORE_VERSION = stringPreferencesKey("mediastore_version")
     val MEDIASTORE_GENERATION = longPreferencesKey("mediastore_generation")
@@ -97,6 +98,11 @@ class AppPreferences @Inject constructor(@ApplicationContext private val ctx: Co
   val fontFamily: Flow<String> =
           ctx.dataStore.data.map { it[Keys.FONT_FAMILY] ?: "PlusJakartaSans" }
   val sonosActiveId: Flow<String?> = ctx.dataStore.data.map { it[Keys.SONOS_ACTIVE_ID] }
+
+  /** The music was last sent to the home server's speaker: pick it up again on next start. */
+  val dellOutput: Flow<Boolean> = ctx.dataStore.data.map { it[Keys.DELL_OUTPUT] ?: false }
+
+  suspend fun setDellOutput(on: Boolean) = ctx.dataStore.edit { it[Keys.DELL_OUTPUT] = on }
 
   /** Which library the app shows: on-device files (default) or the Freebox music folder. */
   val libraryMode: Flow<LibraryMode> =

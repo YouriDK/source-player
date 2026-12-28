@@ -261,6 +261,7 @@ dependencies {
 
     // Unit tests (JVM, pure Kotlin code only)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric) // DellPlayerTest: media3 needs a real Looper
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 }

@@ -89,9 +89,7 @@ fun SettingsScreen(
   val freeboxScanError by vm.freeboxScanError.collectAsState()
   val confirmMobileDataScan by vm.confirmMobileDataScan.collectAsState()
 
-  val audioDevices by audioVm.availableDevices.collectAsState()
   val activeAudioDevice by audioVm.activeDevice.collectAsState()
-  val isScanning by audioVm.isScanning.collectAsState()
 
   var showLastFmModal by remember { mutableStateOf(false) }
   var showColorPicker by remember { mutableStateOf(false) }
@@ -289,20 +287,7 @@ fun SettingsScreen(
   }
 
   if (showAudioOutput) {
-    LaunchedEffect(Unit) { audioVm.scanAll() }
-    // Active route discovery (Cast/mDNS scanning) only while the picker is open.
-    DisposableEffect(Unit) {
-      audioVm.setActiveDiscovery(true)
-      onDispose { audioVm.setActiveDiscovery(false) }
-    }
-    AudioOutputSheet(
-            devices = audioDevices,
-            activeDevice = activeAudioDevice,
-            isScanning = isScanning,
-            onScanClicked = { audioVm.scanAll() },
-            onDeviceSelected = { audioVm.selectDevice(it) },
-            onDismiss = { showAudioOutput = false },
-    )
+    AudioOutputPicker(onDismiss = { showAudioOutput = false }, vm = audioVm)
   }
 
   if (showFreeboxDialog) {
@@ -940,6 +925,7 @@ fun AudioOutputSheet(
         onScanClicked: () -> Unit,
         onDeviceSelected: (AudioOutputDevice) -> Unit,
         onDismiss: () -> Unit,
+        header: @Composable () -> Unit = {},
 ) {
   val sheetState = rememberModalBottomSheetState()
   ModalBottomSheet(
@@ -948,7 +934,10 @@ fun AudioOutputSheet(
           containerColor = MaterialTheme.colorScheme.surfaceVariant,
   ) {
     Column(
-            Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            Modifier.verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 24.dp),
     ) {
       // Header with scan button
       Row(
@@ -984,6 +973,8 @@ fun AudioOutputSheet(
       }
 
       Spacer(Modifier.height(16.dp))
+
+      header()
 
       // Group devices by category
       val grouped = devices.groupBy { it.type }

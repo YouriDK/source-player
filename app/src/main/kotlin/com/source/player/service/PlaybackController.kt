@@ -46,6 +46,7 @@ constructor(
         private val sonosManager: SonosManager,
         private val songDao: SongDao,
         private val prefs: AppPreferences,
+        private val dellOutput: DellOutput,
 ) {
   private val supervisorJob = SupervisorJob()
   private val scope = CoroutineScope(supervisorJob + Dispatchers.Main)
@@ -74,15 +75,25 @@ constructor(
     _playbackError.value = null
   }
 
-  // ---- Sonos passthroughs for the UI layer ----
+  // ---- Remote speaker volume for the UI layer ----
 
-  /** Current Sonos volume (0..100) or null when Sonos is not active / not yet queried. */
-  val sonosVolume: StateFlow<Int?> = sonosManager.sonosVolume
+  /** Volume (0..100) of the remote speaker in use, null when none is active / not yet known. */
+  val remoteVolume: Flow<Int?> =
+          combine(sonosManager.sonosVolume, dellOutput.route, dellOutput.state) { sonos, route, dell ->
+            if (route.onDell) dell?.dto?.volume else sonos
+          }
 
-  /** Whether a Sonos device is currently active (for showing the Sonos volume slider). */
-  val sonosActive: StateFlow<SonosDevice?> = sonosManager.activeDevice
+  /** Whether a remote speaker (Sonos, the Dell's) is in use: the player shows its volume slider. */
+  val remoteActive: Flow<Boolean> =
+          combine(sonosManager.activeDevice, dellOutput.route) { sonos, route ->
+            sonos != null || route.onDell
+          }
 
-  fun setSonosVolume(level: Int) {
+  fun setRemoteVolume(level: Int) {
+    if (dellOutput.isActive) {
+      dellOutput.setVolume(level)
+      return
+    }
     val device = sonosManager.activeDevice.value ?: return
     scope.launch(Dispatchers.IO) { sonosManager.setVolume(device, level) }
   }
@@ -118,6 +129,8 @@ constructor(
     // If a Sonos session was active last time the app ran, try to rebind silently
     // and mirror whatever the speaker is currently playing back into our state.
     scope.launch { attemptSonosResume() }
+
+    scope.launch { dellOutput.messages.collect { _playbackError.value = it } }
 
     // Auto-advance to next track when Sonos finishes playing
     scope.launch {
@@ -250,6 +263,8 @@ constructor(
   private fun maybePushHydratedQueueToController() {
     val c = controller ?: return
     if (c.mediaItemCount != 0) return
+    // The Dell may be playing its own queue, not read yet: never overwrite it blindly.
+    if (dellOutput.isActive && dellOutput.state.value == null) return
     val items = _queueItems.value
     if (items.isEmpty()) return
     val idx = _queueIndex.value.coerceIn(0, items.lastIndex)
@@ -407,6 +422,10 @@ constructor(
   }
 
   fun setQueue(items: List<MediaItem>, startIndex: Int = 0) {
+    if (dellOutput.isActive && items.none { it.url() != null }) {
+      _playbackError.value = DellPlayer.STREAM_ONLY
+      return
+    }
     context.startForegroundService(
             android.content.Intent(context, SourcePlaybackService::class.java)
     )
@@ -448,21 +467,7 @@ constructor(
     controller?.addMediaItem(insertIndex, item)
   }
 
-  private fun songEntityToMediaItem(song: SongEntity): MediaItem =
-          MediaItem.Builder()
-                  .setMediaId(song.id.toString())
-                  .setUri(song.path)
-                  .setMediaMetadata(
-                          androidx.media3.common.MediaMetadata.Builder()
-                                  .setTitle(song.title)
-                                  .setArtist(song.artist)
-                                  .setAlbumTitle(song.album)
-                                  .setArtworkUri(
-                                          song.albumArtUri?.let { android.net.Uri.parse(it) }
-                                  )
-                                  .build()
-                  )
-                  .build()
+  private fun songEntityToMediaItem(song: SongEntity): MediaItem = song.toMediaItem()
 
   // ---- Player.Listener ----
 
@@ -795,3 +800,18 @@ constructor(
             }
   }
 }
+
+/** A library track as the players take it; [MediaItem.mediaId] is the Room id. */
+internal fun SongEntity.toMediaItem(): MediaItem =
+        MediaItem.Builder()
+                .setMediaId(id.toString())
+                .setUri(path)
+                .setMediaMetadata(
+                        MediaMetadata.Builder()
+                                .setTitle(title)
+                                .setArtist(artist)
+                                .setAlbumTitle(album)
+                                .setArtworkUri(albumArtUri?.let { android.net.Uri.parse(it) })
+                                .build()
+                )
+                .build()

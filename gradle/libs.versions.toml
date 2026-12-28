@@ -26,6 +26,7 @@ play-services-cast      = "21.5.0"
 jaudiotagger            = "3.0.1"
 security-crypto         = "1.1.0-alpha06"
 junit                   = "4.13.2"
+robolectric             = "4.14.1"
 
 [libraries]
 # Core
@@ -110,6 +111,7 @@ profileinstaller            = { group = "androidx.profileinstaller",        name
 leakcanary                  = { group = "com.squareup.leakcanary",          name = "leakcanary-android",               version.ref = "leakcanary" }
 
 # Tests
+robolectric                 = { group = "org.robolectric",                  name = "robolectric",                      version.ref = "robolectric" }
 junit                       = { group = "junit",                            name = "junit",                            version.ref = "junit" }
 
 [plugins]

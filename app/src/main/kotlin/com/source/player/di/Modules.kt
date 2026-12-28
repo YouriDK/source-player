@@ -6,6 +6,8 @@ import com.source.player.data.db.AppDatabase
 import com.source.player.data.db.MIGRATION_2_3
 import com.source.player.data.db.MIGRATION_3_4
 import com.source.player.data.db.dao.*
+import com.source.player.data.freebox.DellLink
+import com.source.player.data.freebox.FreeboxClient
 import com.source.player.data.freebox.api.FreeboxApiClient
 import com.source.player.data.lastfm.LastFmApi
 import com.source.player.data.lastfm.LastFmRepository
@@ -91,6 +93,8 @@ object NetworkModule {
               socketTimeoutMillis = 30_000
             }
           }
+
+  @Provides fun provideDellLink(client: FreeboxClient): DellLink = client
 
   @Provides @Singleton fun provideLastFmApi(client: HttpClient): LastFmApi = LastFmApi(client)
 

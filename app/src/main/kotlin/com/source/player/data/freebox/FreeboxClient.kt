@@ -1,5 +1,6 @@
 package com.source.player.data.freebox
 
+import com.source.player.data.freebox.api.DellStateDto
 import com.source.player.data.freebox.api.FileInfoDto
 import com.source.player.data.freebox.api.ApiUrls
 import com.source.player.data.freebox.api.FreeboxApiClient
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import java.io.FileNotFoundException
 import java.io.IOException
 import javax.inject.Inject
@@ -111,6 +113,13 @@ data class StreamingAccess(val base: String, val sessionToken: String) {
     }
 }
 
+/** The link to the server's own player, as DellOutput needs it. */
+interface DellLink {
+    val isPaired: Flow<Boolean>
+    suspend fun playerState(rev: Long?, queueRev: Long?): FbxResult<DellStateDto>
+    suspend fun playerCommand(body: JsonObject): FbxResult<DellStateDto>
+}
+
 /**
  * Frozen facade of the Freebox OS API network source. Everything outside
  * `data.freebox` should go through this class (plus FreeboxApiClient.openDownloadStream
@@ -125,12 +134,12 @@ class FreeboxClient @Inject constructor(
     private val tokenStore: AppTokenStore,
     private val prefs: AppPreferences,
     private val pairingStatus: PairingStatus,
-) {
+) : DellLink {
 
     /** Bumped whenever the app_token changes (encrypted prefs are not observable). */
     private val tokenRevision = MutableStateFlow(0)
 
-    val isPaired: Flow<Boolean> =
+    override val isPaired: Flow<Boolean> =
         // pairingStatus.revision: a token adopted outside pair() (a request approved while the
         // app was away, found by the next login) changes it too.
         combine(tokenRevision, pairingStatus.revision) { _, _ -> }
@@ -330,6 +339,13 @@ class FreeboxClient @Inject constructor(
             is FbxResult.Ok -> StreamingAccess(outcome.value.first, outcome.value.second)
             is FbxResult.Err -> throw outcome.error.toException("streaming")
         }
+
+    /** The server's own player (see DellOutput). Typed result: callers need the error code. */
+    override suspend fun playerState(rev: Long?, queueRev: Long?): FbxResult<DellStateDto> =
+        sessions.withSession { base, token -> api.playerState(base, token, rev, queueRev) }
+
+    override suspend fun playerCommand(body: JsonObject): FbxResult<DellStateDto> =
+        sessions.withSession { base, token -> api.playerCommand(base, token, body) }
 
     suspend fun dropSession() {
         sessions.dropSession()

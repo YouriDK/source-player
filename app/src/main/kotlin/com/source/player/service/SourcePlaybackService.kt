@@ -45,6 +45,7 @@ class SourcePlaybackService : MediaSessionService() {
     @Inject lateinit var sonosManager: SonosManager
     @Inject lateinit var freeboxClient: FreeboxClient
     @Inject lateinit var freeboxReachability: FreeboxReachability
+    @Inject lateinit var dellOutput: DellOutput
 
     private val volumeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -54,6 +55,7 @@ class SourcePlaybackService : MediaSessionService() {
     /** Sonos-aware wrappers — reused so identity checks in transferTo still hold. */
     private var localWrapped: SonosAwarePlayer? = null
     private var castWrapped: SonosAwarePlayer? = null
+    private var dellPlayer: DellPlayer? = null
 
     // Source-of-truth queue with original file:// URIs (never HTTP-converted)
     private var originalQueue: List<MediaItem> = emptyList()
@@ -97,9 +99,11 @@ class SourcePlaybackService : MediaSessionService() {
                                 object : SessionAvailabilityListener {
                                     override fun onCastSessionAvailable() {
                                         transferTo(castWrapped ?: return)
+                                        dellOutput.leave()
                                     }
 
                                     override fun onCastSessionUnavailable() {
+                                        if (mediaSession?.player === dellPlayer) return
                                         transferTo(localWrapped ?: return)
                                     }
                                 }
@@ -113,8 +117,11 @@ class SourcePlaybackService : MediaSessionService() {
         localWrapped = SonosAwarePlayer(localPlayer!!, sonosManager, volumeScope)
         castWrapped = castPlayer?.let { SonosAwarePlayer(it, sonosManager, volumeScope) }
 
+        val dell = DellPlayer(dellOutput, volumeScope).also { dellPlayer = it }
+
         val initialPlayer: Player =
-                if (castPlayer?.isCastSessionAvailable == true) castWrapped!! else localWrapped!!
+                if (dellOutput.isActive) dell
+                else if (castPlayer?.isCastSessionAvailable == true) castWrapped!! else localWrapped!!
 
         val sessionActivityIntent =
                 PendingIntent.getActivity(
@@ -131,6 +138,8 @@ class SourcePlaybackService : MediaSessionService() {
                         .setSessionActivity(sessionActivityIntent)
                         .setCallback(SourceMediaSessionCallback())
                         .build()
+
+        volumeScope.launch { dellOutput.route.collect { followDellRoute(it) } }
     }
 
     // ---- Player transfer ----
@@ -194,6 +203,41 @@ class SourcePlaybackService : MediaSessionService() {
         }
     }
 
+    /** Hands the session over to the Dell's player, or back to the phone's. */
+    private fun followDellRoute(route: DellOutput.Route) {
+        val session = mediaSession ?: return
+        val dell = dellPlayer ?: return
+        val local = localWrapped ?: return
+        val from = session.player
+        if (route.onDell == (from === dell)) return
+
+        val target: Player = if (route.onDell) dell else local
+        val items = (0 until from.mediaItemCount).map { from.getMediaItemAt(it) }
+        val index = from.currentMediaItemIndex
+        val positionMs = from.currentPosition.coerceAtLeast(0)
+        val wasPlaying = from.playWhenReady
+        transferJob?.cancel()
+
+        if (route.onDell) {
+            from.pause()
+            // Not carried: the Dell already has its own queue (app restarted while it plays).
+            if (route.carry && items.isNotEmpty()) {
+                target.shuffleModeEnabled = from.shuffleModeEnabled
+                target.repeatMode = from.repeatMode
+                target.setMediaItems(items, index, positionMs)
+                if (wasPlaying && items.any { it.url() != null }) target.play()
+            }
+        } else {
+            if (route.carry) from.stop()
+            if (items.isNotEmpty()) {
+                target.setMediaItems(items, index, positionMs)
+                target.playWhenReady = route.carry && wasPlaying
+                target.prepare()
+            }
+        }
+        session.setPlayer(target)
+    }
+
     // ---- MediaSessionService ----
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
@@ -210,6 +254,7 @@ class SourcePlaybackService : MediaSessionService() {
         // so releasing just it leaked the ExoPlayer whenever Cast was in control.
         localPlayer?.release()
         castPlayer?.release()
+        dellPlayer?.release() // only the remote control: the Dell plays on
         localAudioHttpServer.stop()
         mediaSession = null
         volumeScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
