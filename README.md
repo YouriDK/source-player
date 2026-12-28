@@ -23,6 +23,7 @@ Source is a modern, native Android music player. It focuses on a clean interface
 ### Multi-room & casting
 - **Sonos:** Discover and play to Sonos devices on the local network.
 - **Google Cast:** Send playback to Chromecast-enabled devices.
+- **Home server speaker:** The home server plays the Stream library on its own Bluetooth speaker; the phone is only the remote, and music goes on with the app closed.
 - **Local HTTP server:** Streams your local files to those devices without any cloud upload.
 
 ### Personalization
