@@ -71,6 +71,7 @@ fun FreeboxScreen(
     val currentFolder by vm.currentFolder.collectAsStateWithLifecycle()
     val breadcrumbs by vm.breadcrumbs.collectAsStateWithLifecycle()
     val entries by vm.entries.collectAsStateWithLifecycle()
+    val hasSubfolderSongs by vm.hasSubfolderSongs.collectAsStateWithLifecycle()
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val chosen by vm.chosen.collectAsStateWithLifecycle()
 
@@ -244,6 +245,7 @@ fun FreeboxScreen(
                                             content = state,
                                             atRoot = currentFolder == null,
                                             onOpen = { vm.open(it) },
+                                            hasSubfolderSongs = hasSubfolderSongs,
                                             onPlay = { vm.playTrack(it) },
                                             onMore = { sheetTrack = it },
                                             onPlayAll = { vm.playAll() },
@@ -441,6 +443,8 @@ private fun FreeboxPickerListing(
 private fun FreeboxListing(
         content: FreeboxUiState.Content,
         atRoot: Boolean,
+        /** Songs further down: the folder can be played even without a track of its own. */
+        hasSubfolderSongs: Boolean,
         onOpen: (RemoteEntry) -> Unit,
         onPlay: (RemoteEntry) -> Unit,
         onMore: (RemoteEntry) -> Unit,
@@ -469,7 +473,7 @@ private fun FreeboxListing(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 96.dp),
     ) {
-        if (content.tracks.isNotEmpty() && !selecting) {
+        if ((content.tracks.isNotEmpty() || hasSubfolderSongs) && !selecting) {
             item(key = "actions") {
                 Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp),

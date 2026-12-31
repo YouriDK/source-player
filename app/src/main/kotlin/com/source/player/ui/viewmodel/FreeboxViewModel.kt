@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import com.source.player.data.db.dao.SongDao
+import com.source.player.data.db.entity.SOURCE_FREEBOX
 import com.source.player.data.files.FileOperationException
 import com.source.player.data.files.FreeboxFileOperations
 import com.source.player.data.freebox.FreeboxAudio
@@ -17,8 +19,10 @@ import com.source.player.data.freebox.FreeboxFolder
 import com.source.player.data.freebox.FreeboxPaths
 import com.source.player.data.freebox.FreeboxUnreachableException
 import com.source.player.data.freebox.RemoteEntry
+import com.source.player.data.freebox.library.songsInSubfolders
 import com.source.player.data.mode.LibraryModeRepository
 import com.source.player.service.PlaybackController
+import com.source.player.service.toMediaItem
 import com.source.player.ui.components.FolderPickerState
 import com.source.player.ui.components.PickerCrumb
 import com.source.player.ui.components.PickerFolder
@@ -38,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -77,7 +82,8 @@ enum class FreeboxBrowseMode {
 /**
  * Live browser over the Freebox: nothing is indexed, every folder is listed on demand
  * through [FreeboxClient.list] and kept in a small in-memory cache so going back is
- * instant. Only audio files are shown; playback queues the current folder's tracks.
+ * instant. Only audio files are shown. Tapping a track queues the current folder's tracks;
+ * play all, shuffle and add to queue also take the sub-folders, from the library index.
  *
  * The [mode] comes from the [ARG_PICK] navigation argument (absent = [FreeboxBrowseMode.MUSIC_FOLDER]).
  */
@@ -89,6 +95,7 @@ constructor(
         private val controller: PlaybackController,
         private val libraryMode: LibraryModeRepository,
         private val fileOps: FreeboxFileOperations,
+        private val songDao: SongDao,
         savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -134,6 +141,18 @@ constructor(
                         eldest: MutableMap.MutableEntry<String, FreeboxUiState.Content>?
                 ): Boolean = size > CACHE_SIZE
             }
+
+    /** The library index knows songs in the sub-folders of the current folder. */
+    val hasSubfolderSongs: StateFlow<Boolean> =
+            combine(songDao.getAllBySourceFlow(SOURCE_FREEBOX), _currentFolder) { songs, folder ->
+                        folder != null &&
+                                songs.any {
+                                    it.folderPath != folder.url &&
+                                            FreeboxPaths.isSameOrUnder(it.folderPath, folder.url)
+                                }
+                    }
+                    .flowOn(Dispatchers.Default)
+                    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     // ---- Selection (Folders tab only) ----
 
@@ -275,21 +294,37 @@ constructor(
         controller.setQueue(tracks.map { it.toMediaItem() }, index)
     }
 
-    fun playAll() {
-        val tracks = currentTracks()
-        if (tracks.isNotEmpty()) controller.setQueue(tracks.map { it.toMediaItem() }, 0)
-    }
+    fun playAll() = withFolderItems { controller.setQueue(it, 0) }
 
-    fun shuffleAll() {
-        val tracks = currentTracks().shuffled()
-        if (tracks.isNotEmpty()) controller.setQueue(tracks.map { it.toMediaItem() }, 0)
-    }
+    fun shuffleAll() = withFolderItems { controller.setQueue(it.shuffled(), 0) }
 
     fun playNext(track: RemoteEntry) = controller.addNextToQueue(track.toMediaItem())
 
     fun addToQueue(track: RemoteEntry) = controller.addToQueue(track.toMediaItem())
 
-    fun addFolderToQueue() = currentTracks().forEach { controller.addToQueue(it.toMediaItem()) }
+    fun addFolderToQueue() = withFolderItems { controller.addToQueue(it) }
+
+    /**
+     * Hands [action] the current folder's tracks followed by those of its sub-folders. The
+     * latter come from the library index, so no folder is listed on the server for this.
+     */
+    private fun withFolderItems(action: (List<MediaItem>) -> Unit) {
+        val folder = _currentFolder.value ?: return
+        val direct = currentTracks().map { it.toMediaItem() }
+        viewModelScope.launch {
+            val below =
+                    withContext(Dispatchers.Default) {
+                        songsInSubfolders(
+                                        songDao.getAllBySource(SOURCE_FREEBOX),
+                                        folder.url,
+                                        NaturalOrder,
+                                )
+                                .map { it.toMediaItem() }
+                    }
+            val items = direct + below
+            if (items.isNotEmpty()) action(items)
+        }
+    }
 
     // ---- Selection, move, delete ----
 

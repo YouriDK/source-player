@@ -456,6 +456,10 @@ constructor(
     controller?.addMediaItem(item)
   }
 
+  fun addToQueue(items: List<MediaItem>) {
+    controller?.addMediaItems(items)
+  }
+
   fun addNextToQueue(song: SongEntity) {
     val insertIndex = (controller?.currentMediaItemIndex ?: 0) + 1
     controller?.addMediaItem(insertIndex, songEntityToMediaItem(song))
