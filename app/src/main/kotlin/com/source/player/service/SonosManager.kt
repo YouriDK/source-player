@@ -18,6 +18,7 @@ import java.net.NetworkInterface
 import java.net.SocketTimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,7 +59,15 @@ constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Lazy Ktor client — avoids crash if engine isn't ready at class-init time
-    private val http by lazy { HttpClient(Android) { expectSuccess = false } }
+    private val http by lazy {
+        HttpClient(Android) {
+            expectSuccess = false
+            engine {
+                connectTimeout = 5_000 // on the LAN: a speaker that is on answers at once
+                socketTimeout = 30_000
+            }
+        }
+    }
 
     private val _devices = MutableStateFlow<List<SonosDevice>>(emptyList())
     val devices: StateFlow<List<SonosDevice>> = _devices.asStateFlow()
@@ -482,6 +491,18 @@ constructor(
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
 }
+
+/** Runs [command] and says whether the speaker could be reached. Cancellation passes through. */
+internal suspend fun reachesSpeaker(command: suspend () -> Unit): Boolean =
+        try {
+            command()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Sonos command failed", e)
+            false
+        }
 
 private fun java.net.URL.readText(timeout: Int): String {
     val conn = openConnection() as java.net.HttpURLConnection

@@ -244,10 +244,10 @@ constructor(
       val currentId = _currentSong.value?.mediaId
       if (currentId != null && currentId == lastSonosTrackId) {
         // Same track already on Sonos — just resume
-        scope.launch(Dispatchers.IO) { sonosManager.resume(sonos) }
+        commandSonos(sonos) { sonosManager.resume(sonos) }
       } else {
         // Track changed or never sent — push it to Sonos
-        scope.launch(Dispatchers.IO) { sendCurrentToSonos(sonos) }
+        commandSonos(sonos) { sendCurrentToSonos(sonos) }
       }
     } else {
       controller?.play() ?: run {
@@ -276,7 +276,7 @@ constructor(
   fun pause() {
     val sonos = sonosManager.activeDevice.value
     if (sonos != null) {
-      scope.launch(Dispatchers.IO) { sonosManager.pause(sonos) }
+      commandSonos(sonos) { sonosManager.pause(sonos) }
     } else {
       controller?.pause()
     }
@@ -295,7 +295,7 @@ constructor(
   fun stopAndClear() {
     val sonos = sonosManager.activeDevice.value
     if (sonos != null) {
-      scope.launch(Dispatchers.IO) { sonosManager.pause(sonos) }
+      commandSonos(sonos) { sonosManager.pause(sonos) }
     }
     stopPositionTicker()
     scrobbleJob?.cancel()
@@ -321,7 +321,7 @@ constructor(
       if (!c.hasNextMediaItem()) return
       c.seekToNextMediaItem()
       val next = c.currentMediaItem ?: return
-      scope.launch(Dispatchers.IO) { sendMediaItemToSonos(sonos, next) }
+      commandSonos(sonos) { sendMediaItemToSonos(sonos, next) }
     } else {
       c.seekToNextMediaItem()
     }
@@ -333,7 +333,7 @@ constructor(
     if (sonos != null) {
       c.seekToPreviousMediaItem()
       val prev = c.currentMediaItem ?: return
-      scope.launch(Dispatchers.IO) { sendMediaItemToSonos(sonos, prev) }
+      commandSonos(sonos) { sendMediaItemToSonos(sonos, prev) }
     } else {
       c.seekToPreviousMediaItem()
     }
@@ -345,7 +345,7 @@ constructor(
     val sonos = sonosManager.activeDevice.value
     if (sonos != null) {
       val item = c.currentMediaItem ?: return
-      scope.launch(Dispatchers.IO) { sendMediaItemToSonos(sonos, item) }
+      commandSonos(sonos) { sendMediaItemToSonos(sonos, item) }
     }
   }
 
@@ -437,7 +437,7 @@ constructor(
         // Don't play locally — push the selected track to Sonos explicitly,
         // no reliance on onMediaItemTransition timing.
         val startItem = items.getOrNull(startIndex) ?: return@apply
-        scope.launch(Dispatchers.IO) { sendMediaItemToSonos(sonos, startItem) }
+        commandSonos(sonos) { sendMediaItemToSonos(sonos, startItem) }
       } else {
         play()
       }
@@ -673,9 +673,33 @@ constructor(
     controller?.pause() // stop local audio, keep queue intact
     stopPositionTicker() // the Sonos poll owns _positionMs from here
     sonosManager.activate(device)
-    scope.launch(Dispatchers.IO) {
-      sendCurrentToSonos(device)
+    commandSonos(device, onUnreachable = { abandonSonos(device) }) { sendCurrentToSonos(device) }
+  }
+
+  /**
+   * Sends a command to the speaker off the main thread. A speaker that is off, gone or on
+   * another address must never crash the app: the user is told, then [onUnreachable] runs.
+   */
+  private fun commandSonos(
+          device: SonosDevice,
+          onUnreachable: () -> Unit = {},
+          command: suspend () -> Unit,
+  ) {
+    scope.launch {
+      if (withContext(Dispatchers.IO) { reachesSpeaker(command) }) return@launch
+      // Switched to another output meanwhile: nothing to report.
+      if (sonosManager.activeDevice.value?.id != device.id) return@launch
+      _playbackError.value = "Can't reach ${device.name}. Check that it is on and on the same Wi-Fi."
+      onUnreachable()
     }
+  }
+
+  /** The speaker never answered: back to the phone, paused, and look for speakers again. */
+  private fun abandonSonos(device: SonosDevice) {
+    if (sonosManager.activeDevice.value?.id != device.id) return
+    deactivateSonos()
+    _isPlaying.value = controller?.isPlaying ?: false
+    sonosManager.discover()
   }
 
   /** Stops Sonos playback and returns to local ExoPlayer output. */
@@ -752,8 +776,9 @@ constructor(
     // fbx:// URLs pass through unchanged; LocalAudioHttpServer.getUrl() proxies them.
     val path = if (uri.startsWith("file://")) uri.removePrefix("file://") else uri
     val title = item.mediaMetadata.title?.toString() ?: "Unknown Track"
-    lastSonosTrackId = item.mediaId
     sonosManager.playFile(device, path, title)
+    // Only once the speaker has it: after a failure, play must send the track again.
+    lastSonosTrackId = item.mediaId
   }
 
   private fun advanceSonosQueue() {
@@ -765,7 +790,7 @@ constructor(
         if (!c.hasNextMediaItem()) return@launch
         c.seekToNextMediaItem()
         val next = c.currentMediaItem ?: return@launch
-        withContext(Dispatchers.IO) { sendMediaItemToSonos(device, next) }
+        commandSonos(device) { sendMediaItemToSonos(device, next) }
       } finally {
         advancing.set(false)
       }
